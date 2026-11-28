@@ -1,7 +1,11 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
 
-"""ETF 行情 / NAV / 份额。行情走新浪；NAV 走天天基金；份额走交易所。"""
+"""ETF / LOF 行情 / NAV / 份额。
+
+行情优先东财（含 open）；新浪仅作缺 open 时的 close/amount 回退。
+NAV 走天天基金；份额走交易所。
+"""
 
 from __future__ import annotations
 
@@ -20,7 +24,12 @@ _SZSE_CHUNK_DAYS = 90
 
 
 def _sina_symbol(code: str) -> str:
-    return f"sh{code}" if code.startswith("5") else f"sz{code}"
+    return f"sh{code}" if code.startswith(("5", "6")) else f"sz{code}"
+
+
+def _is_lof(code: str) -> bool:
+    """LOF/QDII-LOF：16/50 开头等场内基金，走 fund_lof_hist_em。"""
+    return code.startswith(("16", "50"))
 
 
 def _listed_etf_codes() -> list[str]:
@@ -58,7 +67,7 @@ def _month_chunks(start: date, end: date, *, chunk_days: int = _SZSE_CHUNK_DAYS)
 
 
 class EtfAdapter:
-    """每个交易日尽量齐：close / amount / nav / shares；缺列保持 NA。"""
+    """每个交易日尽量齐：open / close / amount / nav / shares；缺列保持 NA。"""
 
     name = "etf"
 
@@ -71,27 +80,46 @@ class EtfAdapter:
         rows.extend(self._fetch_szse_shares(start, end))
         return rows
 
-    def _fetch_hist(self, code: str, start: date | None, end: date | None) -> list:
+    def _fetch_hist_frame(self, code: str, start: date | None, end: date | None):
+        """优先东财（含 open）；失败再新浪（通常无 open）。"""
         import akshare as ak
 
-        spec = lookup("etf_bar")
-        sina_sym = _sina_symbol(code)
-        frame = safe_call(f"fund_etf_hist_sina:{sina_sym}", ak.fund_etf_hist_sina, symbol=sina_sym)
-        if frame.empty:
-            start_text = yyyymmdd(start) or "20180101"
-            end_text = yyyymmdd(end) or "20500101"
+        start_text = yyyymmdd(start) or "20100101"
+        end_text = yyyymmdd(end) or date.today().strftime("%Y%m%d")
+        if _is_lof(code):
             frame = safe_call(
-                f"fund_etf_hist_em:{code}",
-                ak.fund_etf_hist_em,
+                f"fund_lof_hist_em:{code}",
+                ak.fund_lof_hist_em,
                 symbol=code,
                 period="daily",
                 start_date=start_text,
                 end_date=end_text,
                 adjust="",
             )
-        if frame.empty:
+            if not frame.empty:
+                return frame
+        frame = safe_call(
+            f"fund_etf_hist_em:{code}",
+            ak.fund_etf_hist_em,
+            symbol=code,
+            period="daily",
+            start_date=start_text,
+            end_date=end_text,
+            adjust="",
+        )
+        if not frame.empty:
+            return frame
+        sina_sym = _sina_symbol(code)
+        return safe_call(f"fund_etf_hist_sina:{sina_sym}", ak.fund_etf_hist_sina, symbol=sina_sym)
+
+    def _fetch_hist(self, code: str, start: date | None, end: date | None) -> list:
+        """落盘 open/close/amount；与 DATA_SPEC 未复权价格动量一致。"""
+        spec = lookup("etf_bar")
+        frame = self._fetch_hist_frame(code, start, end)
+        if frame is None or getattr(frame, "empty", True):
             return []
         date_col = first_col(frame, ("date", "日期"))
+        open_col = first_col(frame, ("open", "开盘"))
         close_col = first_col(frame, ("close", "收盘"))
         amount_col = first_col(frame, ("amount", "成交额"))
         if date_col is None:
@@ -101,6 +129,10 @@ class EtfAdapter:
             day = parse_day(frame.iloc[idx][date_col])
             if not in_range(day, start, end):
                 continue
+            if open_col is not None:
+                open_px = finite_number(frame.iloc[idx][open_col])
+                if open_px is not None:
+                    rows.append(row_of(spec, code, day, "open", open_px, unit="price", evidence_class="proxy"))
             if close_col is not None:
                 close = finite_number(frame.iloc[idx][close_col])
                 if close is not None:

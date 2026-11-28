@@ -84,7 +84,14 @@ _SEED_ETFS: tuple[dict, ...] = (
     {"etf_code": "588000", "name": "科创50ETF", "benchmark": "000688", "primary_industry": "", "theme": "star50", "is_cross_border": False, "feeder_target": "", "exchange": "SH"},
     {"etf_code": "512050", "name": "A500ETF", "benchmark": "000510", "primary_industry": "", "theme": "a500", "is_cross_border": False, "feeder_target": "", "exchange": "SH"},
     {"etf_code": "518880", "name": "黄金ETF", "benchmark": "AU9999", "primary_industry": "gold", "theme": "gold", "is_cross_border": False, "feeder_target": "", "exchange": "SH"},
+    # ACM Data Gate：早期国债主候选（2013 上市），511260 保留为十年债备选
+    {"etf_code": "511010", "name": "国债ETF", "benchmark": "CGB5Y", "primary_industry": "bond", "theme": "bond", "is_cross_border": False, "feeder_target": "", "exchange": "SH"},
     {"etf_code": "511260", "name": "十年国债ETF", "benchmark": "CGB10Y", "primary_industry": "bond", "theme": "bond", "is_cross_border": False, "feeder_target": "", "exchange": "SH"},
+    # ACM Data Gate：宽商品可交易 LOF（非股票型商品主题）；跨境 QDII
+    {"etf_code": "160216", "name": "国泰商品", "benchmark": "CMDTY", "primary_industry": "commodity", "theme": "commodity_broad", "is_cross_border": True, "feeder_target": "", "exchange": "SZ"},
+    {"etf_code": "501018", "name": "南方原油", "benchmark": "OIL", "primary_industry": "commodity", "theme": "commodity_oil", "is_cross_border": True, "feeder_target": "", "exchange": "SH"},
+    # 真商品期货 ETF，但 2019-12 上市过晚，仅作审计备选
+    {"etf_code": "159985", "name": "豆粕ETF", "benchmark": "M", "primary_industry": "commodity", "theme": "commodity_soymeal", "is_cross_border": False, "feeder_target": "", "exchange": "SZ"},
     {"etf_code": "512480", "name": "半导体ETF", "benchmark": "H30184", "primary_industry": "801080", "theme": "semiconductor", "is_cross_border": False, "feeder_target": "", "exchange": "SH"},
     {"etf_code": "516160", "name": "新能源ETF", "benchmark": "931151", "primary_industry": "801730", "theme": "new_energy", "is_cross_border": False, "feeder_target": "", "exchange": "SH"},
     {"etf_code": "512800", "name": "银行ETF", "benchmark": "399986", "primary_industry": "801780", "theme": "bank", "is_cross_border": False, "feeder_target": "", "exchange": "SH"},
