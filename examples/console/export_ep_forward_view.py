@@ -180,8 +180,13 @@ def _asset_set(holdings: List[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
 def _turnover(
     prev_holdings: List[Dict[str, Any]],
     cur_holdings: List[Dict[str, Any]],
+    *,
+    exit_date: str = "",
 ) -> Dict[str, List[Dict[str, Any]]]:
-    """相对前一日持仓集合差：新进 / 退出（首日为空）。"""
+    """相对前一日持仓集合差：目标新进 / 目标退出（首日为空）。
+
+    exit_date：卖出参考日（观察日的下一交易日，T+1 Open）。
+    """
     prev = _asset_set(prev_holdings)
     cur = _asset_set(cur_holdings)
     entered = [
@@ -190,7 +195,7 @@ def _turnover(
             "name": cur[a].get("name") or "",
             "weight": cur[a].get("weight"),
             "industry_name": cur[a].get("industry_name") or "",
-            # 新进：用当日持仓上的买入参考日（信号日）
+            # 新进：沿用持仓上的 T+1 买入日
             "entry_date": str(cur[a].get("entry_date") or ""),
         }
         for a in sorted(set(cur) - set(prev))
@@ -201,8 +206,9 @@ def _turnover(
             "name": prev[a].get("name") or "",
             "weight": prev[a].get("weight"),
             "industry_name": prev[a].get("industry_name") or "",
-            # 退出：沿用前日持仓记录的买入日
+            # 退出：沿用前日持仓买入日；卖出参考日为 T+1
             "entry_date": str(prev[a].get("entry_date") or ""),
+            "exit_date": str(exit_date or ""),
         }
         for a in sorted(set(prev) - set(cur))
     ]
@@ -242,6 +248,31 @@ def _carry_entry_dates(
             del last_entry[a]
 
 
+def _next_trading_day(day: str) -> Optional[str]:
+    """信号日/观察日的下一交易日（T+1 Open 成交参考日）；日历失败返回 None。"""
+    if not day:
+        return None
+    try:
+        import pandas as pd
+        import qlib
+        from qlib.constant import REG_CN
+        from qlib.data import D
+
+        qlib.init(provider_uri="~/.qlib/qlib_data/cn_data", region=REG_CN)
+        sig = pd.Timestamp(day).normalize()
+        # future=True：观察窗末端之后仍能解析下一交易日
+        cal = D.calendar(start_time=sig, end_time=None, freq="day", future=True)
+        if cal is None or len(cal) == 0:
+            return None
+        for d in cal:
+            ts = pd.Timestamp(d).normalize()
+            if ts > sig:
+                return ts.strftime("%Y-%m-%d")
+    except Exception as exc:  # noqa: BLE001 — 控制台导出允许降级
+        print(f"warn: next_trading_day({day}) failed ({exc})", flush=True)
+    return None
+
+
 def _attach_forward_entry_dates(
     holdings: List[Dict[str, Any]],
     last_entry: Dict[str, str],
@@ -249,17 +280,20 @@ def _attach_forward_entry_dates(
     signal_date: str,
     date: str,
 ) -> None:
-    """Forward 持仓就地写入 entry_date：连续持有沿用，新进记 signal_date（缺省观察日）。"""
+    """Forward 持仓写入 entry_date：连续持有沿用；新进记 T+1（信号日下一交易日）。"""
+    sig = str(signal_date or date or "")
+    # 协议 T Close→T+1 Open：买入日用下一交易日，日历失败才退回信号日
+    buy = _next_trading_day(sig) if sig else None
     _carry_entry_dates(
         holdings,
         last_entry,
-        fallback=str(signal_date or date or ""),
+        fallback=str(buy or sig or date or ""),
         csv_entry=False,
     )
 
 
 def _price_on_or_after(series: "pd.Series", day: str) -> Optional[float]:
-    """取 day 当日或之后第一个有效收盘价。"""
+    """取 day 当日或之后第一个有效价。"""
     import pandas as pd
 
     if series is None or series.empty or not day:
@@ -275,7 +309,7 @@ def _price_on_or_after(series: "pd.Series", day: str) -> Optional[float]:
 
 
 def _price_on_or_before(series: "pd.Series", day: str) -> Optional[float]:
-    """取 day 当日或之前最后一个有效收盘价。"""
+    """取 day 当日或之前最后一个有效价。"""
     import pandas as pd
 
     if series is None or series.empty or not day:
@@ -290,27 +324,40 @@ def _price_on_or_before(series: "pd.Series", day: str) -> Optional[float]:
     return float(sub.iloc[-1])
 
 
-def _attach_exit_returns(days: List[Dict[str, Any]]) -> None:
-    """为退出行补持有期收益率：adj close[退出日] / adj close[买入日] - 1。
+def _price_on_day(series: "pd.Series", day: str) -> Optional[float]:
+    """取 day 当日有效价；无则 None（不跨日外推，供卖出参考日未落地时判空）。"""
+    import pandas as pd
 
-    买入日用 entry_date（信号日参考）；退出日用观察日 date。
-    缺价则 ret=None，不阻断导出。
-    """
-    pairs: List[tuple[str, str, str]] = []  # asset, entry, exit
-    for day in days:
-        exit_day = str(day.get("date") or "")
-        for row in day.get("exited") or []:
-            asset = str(row.get("asset") or "")
-            entry = str(row.get("entry_date") or "")
-            if asset and entry and exit_day:
-                pairs.append((asset, entry, exit_day))
+    if series is None or series.empty or not day:
+        return None
+    idx = pd.to_datetime(series.index)
+    ser = pd.Series(series.to_numpy(dtype=float), index=idx).sort_index()
+    ts = pd.Timestamp(day)
+    if ts not in ser.index:
+        # 容忍日期归一化后的匹配
+        hit = ser.loc[ser.index.normalize() == ts]
+        if hit.empty:
+            return None
+        v = hit.iloc[0]
+        return float(v) if pd.notna(v) and float(v) > 0 else None
+    v = ser.loc[ts]
+    if hasattr(v, "iloc"):
+        v = v.iloc[0]
+    try:
+        fv = float(v)
+    except (TypeError, ValueError):
+        return None
+    return fv if math.isfinite(fv) and fv > 0 else None
+
+
+def _load_ohlc_by_asset(pairs: List[tuple[str, str, str]]) -> Dict[str, Dict[str, Any]]:
+    """按 (asset, entry, asof) 批量拉 $open/$close；失败返回空 dict。"""
     if not pairs:
-        return
-
+        return {}
     assets = sorted({a for a, _, _ in pairs})
     start = min(e for _, e, _ in pairs)
     end = max(x for _, _, x in pairs)
-    close_by: Dict[str, Any] = {}
+    out: Dict[str, Dict[str, Any]] = {}
     try:
         import pandas as pd
         import qlib
@@ -318,40 +365,160 @@ def _attach_exit_returns(days: List[Dict[str, Any]]) -> None:
         from qlib.data import D
 
         qlib.init(provider_uri="~/.qlib/qlib_data/cn_data", region=REG_CN)
-        panel = D.features(assets, ["$close"], start_time=start, end_time=end)
-        if panel is not None and not getattr(panel, "empty", True):
-            reset = panel.reset_index()
-            cols = list(reset.columns)
-            inst_col = "instrument" if "instrument" in cols else cols[0]
-            dt_col = "datetime" if "datetime" in cols else ("date" if "date" in cols else cols[1])
-            val_col = "$close" if "$close" in cols else cols[-1]
-            reset[dt_col] = pd.to_datetime(reset[dt_col])
-            for asset, g in reset.groupby(inst_col):
-                close_by[str(asset)] = g.set_index(dt_col)[val_col].sort_index()
+        panel = D.features(assets, ["$open", "$close"], start_time=start, end_time=end)
+        if panel is None or getattr(panel, "empty", True):
+            return {}
+        reset = panel.reset_index()
+        cols = list(reset.columns)
+        inst_col = "instrument" if "instrument" in cols else cols[0]
+        dt_col = "datetime" if "datetime" in cols else ("date" if "date" in cols else cols[1])
+        reset[dt_col] = pd.to_datetime(reset[dt_col])
+        open_col = "$open" if "$open" in cols else None
+        close_col = "$close" if "$close" in cols else None
+        for asset, g in reset.groupby(inst_col):
+            g = g.set_index(dt_col).sort_index()
+            slot: Dict[str, Any] = {}
+            if open_col:
+                slot["open"] = g[open_col]
+            if close_col:
+                slot["close"] = g[close_col]
+            out[str(asset)] = slot
     except Exception as exc:  # noqa: BLE001 — 控制台导出允许降级
-        print(f"warn: exit returns skipped ({exc})", flush=True)
-        return
+        print(f"warn: period returns OHLC load skipped ({exc})", flush=True)
+        return {}
+    return out
 
+
+def _fill_holding_return(
+    row: Dict[str, Any],
+    ohlc_by: Dict[str, Dict[str, Any]],
+    *,
+    asset: str,
+    entry: str,
+    asof: str,
+) -> None:
+    """持仓收益：close[asof] / open[entry] - 1；asof<entry 或缺价 → ret=None。"""
+    if asof and entry and asof < entry:
+        row["ret"] = None
+        row["entry_px"] = None
+        row["exit_px"] = None
+        return
+    slot = ohlc_by.get(asset) or {}
+    open_ser = slot.get("open")
+    close_ser = slot.get("close")
+    # 入场优先 open，缺则降级 close
+    px0 = _price_on_or_after(open_ser, entry) if open_ser is not None else None
+    if px0 is None:
+        px0 = _price_on_or_after(close_ser, entry) if close_ser is not None else None
+    px1 = _price_on_or_before(close_ser, asof) if close_ser is not None else None
+    if px0 is not None and px1 is not None and px0 > 0:
+        row["ret"] = float(px1 / px0 - 1.0)
+        row["entry_px"] = px0
+        row["exit_px"] = px1
+    else:
+        row["ret"] = None
+        row["entry_px"] = px0
+        row["exit_px"] = px1
+
+
+def _fill_exit_return(
+    row: Dict[str, Any],
+    ohlc_by: Dict[str, Dict[str, Any]],
+    *,
+    asset: str,
+    entry: str,
+    exit_date: str,
+) -> None:
+    """退出收益：open[exit] / open[entry] - 1；卖出日无行情则 ret=None。"""
+    slot = ohlc_by.get(asset) or {}
+    open_ser = slot.get("open")
+    close_ser = slot.get("close")
+    px0 = _price_on_or_after(open_ser, entry) if open_ser is not None else None
+    if px0 is None:
+        px0 = _price_on_or_after(close_ser, entry) if close_ser is not None else None
+    # 卖出参考日必须当日有价，否则视为尚未成交
+    px1 = _price_on_day(open_ser, exit_date) if open_ser is not None else None
+    if px1 is None:
+        px1 = _price_on_day(close_ser, exit_date) if close_ser is not None else None
+    if px0 is not None and px1 is not None and px0 > 0:
+        row["ret"] = float(px1 / px0 - 1.0)
+        row["entry_px"] = px0
+        row["exit_px"] = px1
+    else:
+        row["ret"] = None
+        row["entry_px"] = px0
+        row["exit_px"] = px1
+
+
+def _attach_period_returns(days: List[Dict[str, Any]]) -> None:
+    """为退出行与持仓行补持有期收益率（T+1 Open 口径）。"""
+    # (kind, row, asset, entry, asof)
+    targets: List[tuple[str, Dict[str, Any], str, str, str]] = []
+    pairs: List[tuple[str, str, str]] = []
     for day in days:
-        exit_day = str(day.get("date") or "")
-        for row in day.get("exited") or []:
+        observe = str(day.get("date") or "")
+        if not observe:
+            continue
+        for row in day.get("holdings") or []:
+            if not isinstance(row, dict):
+                continue
             asset = str(row.get("asset") or "")
             entry = str(row.get("entry_date") or "")
-            ser = close_by.get(asset)
-            px0 = _price_on_or_after(ser, entry) if ser is not None else None
-            px1 = _price_on_or_before(ser, exit_day) if ser is not None else None
-            if px0 is not None and px1 is not None and px0 > 0:
-                row["ret"] = float(px1 / px0 - 1.0)
-                row["entry_px"] = px0
-                row["exit_px"] = px1
-            else:
-                row["ret"] = None
-                row["entry_px"] = px0
-                row["exit_px"] = px1
+            if asset and entry:
+                targets.append(("hold", row, asset, entry, observe))
+                pairs.append((asset, entry, observe))
+        for row in day.get("exited") or []:
+            if not isinstance(row, dict):
+                continue
+            asset = str(row.get("asset") or "")
+            entry = str(row.get("entry_date") or "")
+            exit_date = str(row.get("exit_date") or "") or observe
+            if asset and entry:
+                targets.append(("exit", row, asset, entry, exit_date))
+                pairs.append((asset, entry, exit_date))
+    if not targets:
+        return
+
+    ohlc_by = _load_ohlc_by_asset(pairs)
+    for kind, row, asset, entry, asof in targets:
+        if kind == "hold":
+            _fill_holding_return(row, ohlc_by, asset=asset, entry=entry, asof=asof)
+        else:
+            _fill_exit_return(row, ohlc_by, asset=asset, entry=entry, exit_date=asof)
+
+
+def _attach_exit_returns(days: List[Dict[str, Any]]) -> None:
+    """兼容旧调用名：退出 + 持仓一并补收益率。"""
+    _attach_period_returns(days)
+
+
+def _attach_actual_weight_100k(
+    holdings: List[Dict[str, Any]],
+    execution: List[Dict[str, Any]],
+    *,
+    capital: float = 100000.0,
+) -> None:
+    """用 100k 档 execution 的 filled×open / capital 写 actual_weight_100k。"""
+    by_asset: Dict[str, float] = {}
+    for e in execution or []:
+        if not isinstance(e, dict):
+            continue
+        cap = e.get("capital")
+        if not _is_finite(cap) or abs(float(cap) - capital) > 1e-6:
+            continue
+        asset = str(e.get("asset") or "")
+        lots = e.get("filled_lots")
+        px = e.get("raw_exec_price")
+        if not asset or not _is_finite(lots) or not _is_finite(px) or capital <= 0:
+            continue
+        by_asset[asset] = float(lots) * float(px) / capital
+    for h in holdings or []:
+        asset = str(h.get("asset") or "")
+        h["actual_weight_100k"] = float(by_asset.get(asset, 0.0))
 
 
 def _enrich_day(day: Dict[str, Any], prev: Optional[Dict[str, Any]]) -> None:
-    """就地补日级汇总字段（util/drift/进出/行业）。"""
+    """就地补日级汇总字段（util/drift/进出/行业/实际权重）。"""
     holdings = day.get("holdings") or []
     recon = day.get("reconciliation") or []
     execution = day.get("execution") or []
@@ -367,12 +534,20 @@ def _enrich_day(day: Dict[str, Any], prev: Optional[Dict[str, Any]]) -> None:
     halt_n = len(execution) - ok_n
     day["exec_ok_n"] = ok_n
     day["exec_halt_n"] = halt_n
+    # 100k 实际权重（目标权重仍在 holdings.weight）
+    _attach_actual_weight_100k(holdings, execution, capital=100000.0)
     # 首个观察日无前日，进出留空，避免把全仓误标为「新进」
     if prev is None:
         day["entered"] = []
         day["exited"] = []
     else:
-        turn = _turnover(prev.get("holdings") or [], holdings)
+        observe = str(day.get("date") or "")
+        exit_ref = _next_trading_day(observe) if observe else None
+        turn = _turnover(
+            prev.get("holdings") or [],
+            holdings,
+            exit_date=str(exit_ref or observe or ""),
+        )
         day["entered"] = turn["entered"]
         day["exited"] = turn["exited"]
 
@@ -495,7 +670,7 @@ def export_rehearsal(ops_root: Path, out_path: Path) -> Dict[str, Any]:
             day["exited"] = turn["exited"]
         days.append(day)
 
-    # 演练退出行同样补持有期收益率
+    # 演练：退出行 + 持仓行补持有期收益率（买入日→观察日）
     _attach_exit_returns(days)
 
     utils = [float(d["util"]) for d in days if _is_finite(d.get("util"))]
@@ -535,7 +710,7 @@ def export(journal_root: Path, out_path: Path) -> Dict[str, Any]:
         [p for p in journal_dir.iterdir() if p.is_dir()] if journal_dir.is_dir() else []
     )
     days: List[Dict[str, Any]] = []
-    # 跨日 last_entry：仅新进赋 signal_date，避免空字段导致再平衡齐跳
+    # 跨日 last_entry：仅新进赋 T+1 买入日，避免空字段导致再平衡齐跳
     last_entry: Dict[str, str] = {}
     for ddir in day_dirs:
         meta = _load_json(ddir / "meta.json") or {}
@@ -590,13 +765,13 @@ def export(journal_root: Path, out_path: Path) -> Dict[str, Any]:
         _enrich_day(day, days[-1] if days else None)
         days.append(day)
 
-    # 退出行补持有期收益率（买入日→退出观察日）
+    # 退出行 + 持仓行补持有期收益率（买入日→观察日）
     _attach_exit_returns(days)
 
     payload = {
         "package": "EP_Shadow_Forward_Run_v1",
         "kind": "ep_forward_observation",
-        "note": "前向观察 / 非净值回测；数据只读自 journal",
+        "note": "前向观察 / 非净值回测；买入日=T+1 Open；进出为目标预告；只读自 journal",
         "generated_at": datetime.now().isoformat(timespec="seconds"),
         "journal_root": str(journal_root),
         "gate": {

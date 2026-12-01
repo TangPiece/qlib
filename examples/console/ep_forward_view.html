@@ -159,6 +159,9 @@
         <input type="date" id="dateInput" />
         <select id="daySelect"></select>
         <button type="button" class="btn ghost" id="nextBtn">后一日 →</button>
+        <!-- 重导观察 JSON（只读 journal），有新观察日时刷新页面 -->
+        <button type="button" class="btn" id="refreshBtn">更新</button>
+        <span class="hint" id="refreshStatus" style="display:inline;margin:0"></span>
         <div class="stats">
           <span>类型 <b id="stType">—</b></span>
           <span>持仓 <b id="stHold">—</b></span>
@@ -192,6 +195,7 @@
 
       <section class="card">
         <h2>行业占比</h2>
+        <p class="hint" id="indHint"></p>
         <div class="table-wrap">
           <table class="fwd" id="indTable">
             <thead><tr><th>行业</th><th>权重</th><th>只数</th></tr></thead>
@@ -202,11 +206,13 @@
 
       <section class="card">
         <h2>Top10 持仓</h2>
+        <p class="hint">买入日 = 信号日下一交易日（T+1 Open）；当前收益率 = close[观察日] / open[买入日] - 1（未到买入日为 —）。</p>
         <div class="table-wrap">
           <table class="fwd" id="holdTable">
             <thead>
               <tr>
-                <th>#</th><th>代码</th><th>名称</th><th>权重</th><th>EP</th><th>行业</th><th>映射</th><th>备注</th>
+                <th>#</th><th>代码</th><th>名称</th><th>目标权重</th><th>实际权重(100k)</th><th>EP</th><th>行业</th>
+                <th>买入日</th><th>当前收益率</th><th>映射</th><th>备注</th>
               </tr>
             </thead>
             <tbody></tbody>
@@ -216,7 +222,8 @@
 
       <div class="split-2">
         <section class="card">
-          <h2>相对前日 · 新进</h2>
+          <h2>相对前日 · 目标新进</h2>
+          <p class="hint">信号日为目标换仓预告，成交按 T+1 Open。</p>
           <div class="table-wrap">
             <table class="fwd" id="enterTable">
               <thead><tr><th>代码</th><th>名称</th><th>权重</th><th>行业</th></tr></thead>
@@ -225,10 +232,13 @@
           </div>
         </section>
         <section class="card">
-          <h2>相对前日 · 退出</h2>
+          <h2>相对前日 · 目标退出</h2>
+          <p class="hint">卖出参考日 = 观察日下一交易日（T+1 Open）。</p>
           <div class="table-wrap">
             <table class="fwd" id="exitTable">
-              <thead><tr><th>代码</th><th>名称</th><th>权重</th><th>行业</th><th>买入日</th><th>收益率</th></tr></thead>
+              <thead>
+                <tr><th>代码</th><th>名称</th><th>权重</th><th>行业</th><th>买入日</th><th>卖出参考日</th><th>收益率</th></tr>
+              </thead>
               <tbody></tbody>
             </table>
           </div>
@@ -249,6 +259,7 @@
 
       <section class="card">
         <h2>执行模拟</h2>
+        <p class="hint">journal 全日仅 BUY_INTENT、按<strong>当日 open</strong>估 lots，非 T+1 成交账本；无 SELL 行。</p>
         <div class="table-wrap">
           <table class="fwd" id="execTable">
             <thead>
@@ -274,6 +285,9 @@
         <input type="date" id="rehDateInput" />
         <select id="rehDaySelect"></select>
         <button type="button" class="btn ghost" id="rehNextBtn">后一日 →</button>
+        <!-- 与 Forward 共用同一刷新任务；成功后两边 JSON 一并重载 -->
+        <button type="button" class="btn" id="rehRefreshBtn">更新</button>
+        <span class="hint" id="rehRefreshStatus" style="display:inline;margin:0"></span>
         <div class="stats">
           <span>信号日 <b id="rehStSignal">—</b></span>
           <span>持仓 <b id="rehStHold">—</b></span>
@@ -310,7 +324,8 @@
           <table class="fwd" id="rehHoldTable">
             <thead>
               <tr>
-                <th>代码</th><th>名称</th><th>目标权重</th><th>实际权重</th><th>手数</th><th>标记价</th><th>买入日</th>
+                <th>代码</th><th>名称</th><th>目标权重</th><th>实际权重</th><th>手数</th><th>标记价</th>
+                <th>买入日</th><th>当前收益率</th>
               </tr>
             </thead>
             <tbody></tbody>
@@ -378,12 +393,12 @@
       });
       $("panelForward").hidden = mode !== "forward";
       $("panelRehearsal").hidden = mode !== "rehearsal";
-      if (mode === "rehearsal") ensureRehearsal().then(() => renderRehearsalAll());
+      if (mode === "rehearsal") loadRehearsal(null, false).then(() => renderRehearsalAll());
     }
 
     /* ---- Forward ---- */
     function currentDay() {
-      return (payload.days || [])[idx] || null;
+      return ((payload && payload.days) || [])[idx] || null;
     }
     function renderBanner() {
       const g = payload.gate || {};
@@ -492,7 +507,25 @@
         }).join("");
         return;
       }
-      // Forward 退出：代码/名称/权重/行业/买入日/收益率
+      // Forward 目标退出：代码/名称/权重/行业/买入日/卖出参考日/收益率
+      if (n === 7 && tableId === "exitTable") {
+        tb.innerHTML = rows.map((r) => {
+          const cls = (typeof r.ret === "number" && isFinite(r.ret))
+            ? (r.ret >= 0 ? "ok" : "halt")
+            : "";
+          return `<tr>
+          <td>${esc(r.asset)}</td>
+          <td>${esc(r.name)}</td>
+          <td>${fmt(r.weight, 3)}</td>
+          <td>${esc(r.industry_name)}</td>
+          <td>${esc(r.entry_date || "—")}</td>
+          <td>${esc(r.exit_date || "—")}</td>
+          <td class="${cls}">${pct(r.ret)}</td>
+        </tr>`;
+        }).join("");
+        return;
+      }
+      // 兼容旧 6 列退出（无卖出参考日）
       if (n === 6) {
         tb.innerHTML = rows.map((r) => {
           const cls = (typeof r.ret === "number" && isFinite(r.ret))
@@ -562,17 +595,40 @@
         ? ind.map((r) => `<tr><td>${esc(r.industry_name)}</td><td>${pct(r.weight)}</td><td>${esc(r.n)}</td></tr>`).join("")
         : '<tr><td colspan="3" class="empty">无行业汇总</td></tr>';
 
+      // 全仓 STALE_INTERVAL 时提示行业映射过期（不改源数据）
       const holds = d.holdings || [];
-      $("holdTable").querySelector("tbody").innerHTML = holds.length
-        ? holds.map((h) => `<tr>
-            <td>${esc(h.rank)}</td><td>${esc(h.asset)}</td><td>${esc(h.name)}</td>
-            <td>${fmt(h.weight, 3)}</td><td>${fmt(h.ep_raw, 4)}</td>
-            <td>${esc(h.industry_name)}</td><td>${esc(h.mapping_status)}</td><td>${esc(h.mapping_note)}</td>
-          </tr>`).join("")
-        : '<tr><td colspan="8" class="empty">无持仓</td></tr>';
+      const mapStatuses = holds.map((h) => String(h.mapping_status || ""));
+      const allStale = holds.length > 0 && mapStatuses.every((s) => s === "STALE_INTERVAL");
+      const missingN = mapStatuses.filter((s) => s === "MISSING").length;
+      const indHint = $("indHint");
+      if (allStale) {
+        indHint.textContent = "行业映射过期（STALE_INTERVAL），占比仅供参考。";
+      } else if (holds.length && missingN / holds.length >= 0.5) {
+        indHint.textContent = `行业映射缺失较多（MISSING ${missingN}/${holds.length}），占比仅供参考。`;
+      } else {
+        indHint.textContent = "";
+      }
 
-      fillTurnTable("enterTable", d.entered, idx === 0 ? "首个观察日，无新进" : "相对前日无新进");
-      fillTurnTable("exitTable", d.exited, idx === 0 ? "首个观察日，无退出" : "相对前日无退出", 6);
+      $("holdTable").querySelector("tbody").innerHTML = holds.length
+        ? holds.map((h) => {
+            const retCls = (typeof h.ret === "number" && isFinite(h.ret))
+              ? (h.ret >= 0 ? "ok" : "halt")
+              : "";
+            return `<tr>
+            <td>${esc(h.rank)}</td><td>${esc(h.asset)}</td><td>${esc(h.name)}</td>
+            <td>${fmt(h.weight, 3)}</td>
+            <td>${fmt(h.actual_weight_100k, 3)}</td>
+            <td>${fmt(h.ep_raw, 4)}</td>
+            <td>${esc(h.industry_name)}</td>
+            <td>${esc(h.entry_date || "—")}</td>
+            <td class="${retCls}">${pct(h.ret)}</td>
+            <td>${esc(h.mapping_status)}</td><td>${esc(h.mapping_note)}</td>
+          </tr>`;
+          }).join("")
+        : '<tr><td colspan="11" class="empty">无持仓</td></tr>';
+
+      fillTurnTable("enterTable", d.entered, idx === 0 ? "首个观察日，无目标新进" : "相对前日无目标新进");
+      fillTurnTable("exitTable", d.exited, idx === 0 ? "首个观察日，无目标退出" : "相对前日无目标退出", 7);
 
       const rec = d.reconciliation || [];
       $("reconTable").querySelector("tbody").innerHTML = rec.length
@@ -595,27 +651,6 @@
     }
 
     /* ---- Rehearsal ---- */
-    async function ensureRehearsal() {
-      if (rehLoaded) return;
-      try {
-        const res = await fetch("/data/EP_Ops_Rehearsal_view.json", { cache: "no-store" });
-        if (!res.ok) {
-          rehError = "尚未导出演练 JSON。请回控制台点击「刷新 EP Forward」。";
-          rehLoaded = true;
-          return;
-        }
-        rehPayload = await res.json();
-        rehDates = (rehPayload.days || []).map((d) => d.date);
-        rehIdx = rehDates.length ? rehDates.length - 1 : 0;
-        $("rehDaySelect").innerHTML = rehDates.map((d) =>
-          `<option value="${esc(d)}">${esc(d)}</option>`
-        ).join("");
-        rehLoaded = true;
-      } catch (e) {
-        rehError = String(e && e.message ? e.message : e);
-        rehLoaded = true;
-      }
-    }
     function rehDay() {
       return (rehPayload && rehPayload.days || [])[rehIdx] || null;
     }
@@ -732,7 +767,11 @@
 
       const holds = d.holdings || [];
       $("rehHoldTable").querySelector("tbody").innerHTML = holds.length
-        ? holds.map((h) => `<tr>
+        ? holds.map((h) => {
+            const retCls = (typeof h.ret === "number" && isFinite(h.ret))
+              ? (h.ret >= 0 ? "ok" : "halt")
+              : "";
+            return `<tr>
             <td>${esc(h.asset)}</td>
             <td>${esc(h.name)}</td>
             <td>${fmt(h.target_weight, 3)}</td>
@@ -740,8 +779,10 @@
             <td>${esc(h.actual_lots)}</td>
             <td>${fmt(h.mark_price, 3)}</td>
             <td>${esc(h.entry_date || "—")}</td>
-          </tr>`).join("")
-        : '<tr><td colspan="7" class="empty">无持仓（现金日）</td></tr>';
+            <td class="${retCls}">${pct(h.ret)}</td>
+          </tr>`;
+          }).join("")
+        : '<tr><td colspan="8" class="empty">无持仓（现金日）</td></tr>';
 
       fillTurnTable(
         "rehEnterTable",
@@ -768,6 +809,144 @@
         `共 ${rehDates.length} 个演练日（${s.start || "—"} → ${s.end || "—"}）。点击行跳转；←/→ 键亦可切换。非 Forward。`;
     }
 
+    let refreshBusy = false;
+
+    /** 同步两个「更新」按钮旁的短状态文案。 */
+    function setRefreshStatus(text, isError) {
+      ["refreshStatus", "rehRefreshStatus"].forEach((id) => {
+        const el = $(id);
+        if (!el) return;
+        el.textContent = text || "";
+        el.classList.toggle("halt", !!isError);
+        el.classList.toggle("ok", !!text && !isError);
+      });
+    }
+
+    function setRefreshBusy(busy) {
+      refreshBusy = busy;
+      ["refreshBtn", "rehRefreshBtn"].forEach((id) => {
+        const el = $(id);
+        if (el) el.disabled = busy;
+      });
+    }
+
+    /** 应用 Forward JSON；preferDate 存在则尽量保持选中日，否则落到最新。 */
+    function applyForwardPayload(data, preferDate) {
+      payload = data;
+      dates = (payload.days || []).map((d) => d.date);
+      $("daySelect").innerHTML = (payload.days || []).map((d) =>
+        `<option value="${esc(d.date)}">${esc(d.date)}${d.is_signal_day ? " · 信号" : " · 持仓"}</option>`
+      ).join("");
+      if (preferDate && dates.indexOf(preferDate) >= 0) {
+        idx = dates.indexOf(preferDate);
+      } else {
+        idx = dates.length ? dates.length - 1 : 0;
+      }
+      renderBanner();
+      renderSummary();
+      syncNav();
+      renderHistory();
+      renderDay();
+      $("histHint").textContent =
+        `共 ${dates.length} 个观察日（目标 ${(payload.gate || {}).forward_target_days || 60}）。点击行跳转；←/→ 键亦可切换。`;
+    }
+
+    /** 应用演练 JSON；preferDate 同 Forward。 */
+    function applyRehearsalPayload(data, preferDate) {
+      rehPayload = data;
+      rehError = "";
+      rehLoaded = true;
+      rehDates = (rehPayload.days || []).map((d) => d.date);
+      $("rehDaySelect").innerHTML = rehDates.map((d) =>
+        `<option value="${esc(d)}">${esc(d)}</option>`
+      ).join("");
+      if (preferDate && rehDates.indexOf(preferDate) >= 0) {
+        rehIdx = rehDates.indexOf(preferDate);
+      } else {
+        rehIdx = rehDates.length ? rehDates.length - 1 : 0;
+      }
+      if (mode === "rehearsal") renderRehearsalAll();
+    }
+
+    async function loadForward(preferDate) {
+      const res = await fetch("/data/EP_Shadow_Forward_view.json", { cache: "no-store" });
+      if (!res.ok) {
+        $("banner").innerHTML = "尚未导出观察 JSON。请点击「更新」或回控制台刷新 EP Forward。";
+        return false;
+      }
+      applyForwardPayload(await res.json(), preferDate);
+      return true;
+    }
+
+    async function loadRehearsal(preferDate, force) {
+      if (rehLoaded && !force) return;
+      try {
+        const res = await fetch("/data/EP_Ops_Rehearsal_view.json", { cache: "no-store" });
+        if (!res.ok) {
+          rehError = "尚未导出演练 JSON。请点击「更新」。";
+          rehLoaded = true;
+          rehPayload = null;
+          if (mode === "rehearsal") renderRehearsalAll();
+          return;
+        }
+        applyRehearsalPayload(await res.json(), preferDate);
+      } catch (e) {
+        rehError = String(e && e.message ? e.message : e);
+        rehLoaded = true;
+        rehPayload = null;
+        if (mode === "rehearsal") renderRehearsalAll();
+      }
+    }
+
+    /** 轮询后台导出任务，结束后重载 Forward + 演练 JSON。 */
+    async function pollRefreshJob(jobId) {
+      const keepFwd = currentDay() && currentDay().date;
+      const keepReh = rehDay() && rehDay().date;
+      for (;;) {
+        const res = await fetch("/api/jobs/" + encodeURIComponent(jobId), { cache: "no-store" });
+        if (!res.ok) throw new Error("任务查询失败 HTTP " + res.status);
+        const job = await res.json();
+        if (job.status === "finished") {
+          await loadForward(keepFwd);
+          await loadRehearsal(keepReh, true);
+          setRefreshStatus(
+            "已更新 · " + (payload && payload.latest_date ? payload.latest_date : "完成"),
+            false
+          );
+          return;
+        }
+        if (job.status === "failed") {
+          throw new Error(job.error || "导出失败");
+        }
+        setRefreshStatus("更新中… " + (job.status || ""), false);
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+    }
+
+    async function runRefresh() {
+      if (refreshBusy) return;
+      setRefreshBusy(true);
+      setRefreshStatus("更新中…", false);
+      try {
+        const res = await fetch("/api/ep-forward/refresh", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok || !body.ok) {
+          throw new Error((body && body.error) || ("HTTP " + res.status));
+        }
+        const jobId = body.job && body.job.id;
+        if (!jobId) throw new Error("未返回任务 id");
+        await pollRefreshJob(jobId);
+      } catch (e) {
+        setRefreshStatus("失败：" + String(e && e.message ? e.message : e), true);
+      } finally {
+        setRefreshBusy(false);
+      }
+    }
+
     function bindNav() {
       $("modeTabs").addEventListener("click", (ev) => {
         const btn = ev.target.closest("button[data-mode]");
@@ -792,6 +971,8 @@
         if (!tr) return;
         rehGotoIndex(Number(tr.getAttribute("data-idx")));
       });
+      $("refreshBtn").addEventListener("click", () => runRefresh());
+      $("rehRefreshBtn").addEventListener("click", () => runRefresh());
       document.addEventListener("keydown", (ev) => {
         if (ev.target && (ev.target.tagName === "INPUT" || ev.target.tagName === "SELECT" || ev.target.tagName === "TEXTAREA")) {
           return;
@@ -810,24 +991,8 @@
 
     async function main() {
       bindNav();
-      const res = await fetch("/data/EP_Shadow_Forward_view.json", { cache: "no-store" });
-      if (!res.ok) {
-        $("banner").innerHTML = "尚未导出观察 JSON。请回控制台点击「刷新 EP Forward」。";
-        return;
-      }
-      payload = await res.json();
-      dates = (payload.days || []).map((d) => d.date);
-      idx = dates.length ? dates.length - 1 : 0;
-      $("daySelect").innerHTML = (payload.days || []).map((d) =>
-        `<option value="${esc(d.date)}">${esc(d.date)}${d.is_signal_day ? " · 信号" : " · 持仓"}</option>`
-      ).join("");
-      renderBanner();
-      renderSummary();
-      syncNav();
-      renderHistory();
-      renderDay();
-      $("histHint").textContent =
-        `共 ${dates.length} 个观察日（目标 ${(payload.gate || {}).forward_target_days || 60}）。点击行跳转；←/→ 键亦可切换。`;
+      const ok = await loadForward(null);
+      if (!ok) return;
     }
     main().catch((e) => {
       $("banner").textContent = String(e && e.message ? e.message : e);
