@@ -14,7 +14,7 @@ from ._prep import prepare_trades
 from .csv_io import read_csv_bytes
 from .engine import calc_group_for_symbol, list_codes, resolve_code_dir, source_file_path
 from .prepare import default_qa_dir
-from .util import canonical_symbol, is_equity
+from .util import canonical_symbol, is_default_symbol
 
 TRADE_NULL_MAX = 0.05
 BOOK_NULL_MAX = 0.20
@@ -183,12 +183,12 @@ def check_day(
     raw_day = Path(raw_root) / day
     # 读文件用目录真名；宽表查找用规范化代码，兼容 20170510 小写目录。
     codes = _sample_dir_codes(raw_day)
-    # 随机样本只抽 A 股，避免 ETF/基金有成交却不进宽表（如 159919.SZ）。
+    # 随机补样：与 list_codes 同口径（A 股 + 场内基金/ETF）。
     others = (
         sorted(
             p.name
             for p in raw_day.iterdir()
-            if p.is_dir() and p.name not in codes and is_equity(p.name)
+            if p.is_dir() and p.name not in codes and is_default_symbol(p.name)
         )
         if raw_day.is_dir()
         else []

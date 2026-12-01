@@ -34,6 +34,16 @@ REPO_ROOT = EXAMPLES_DIR.parent
 BENCHMARKS_DIR = EXAMPLES_DIR / "benchmarks"
 LGBM_DIR = BENCHMARKS_DIR / "LightGBM"
 DATA_DIR = CONSOLE_DIR / "data" / "runs"
+# EP Forward 观察 JSON（故意不是 *_positions.json，不进训练历史）
+EP_FORWARD_JSON = DATA_DIR / "EP_Shadow_Forward_view.json"
+EP_FORWARD_JOURNAL_ROOT = (
+    REPO_ROOT.parent
+    / "alphalens"
+    / "alphalens"
+    / "examples"
+    / "factor_lab_output"
+    / "EP_Shadow_Forward_Run_v1"
+)
 # 历史结果收藏（按导出文件名），放在 data/ 下与 runs 并列
 FAVORITES_PATH = CONSOLE_DIR / "data" / "favorites.json"
 # Train jobs run with cwd=repo root, so qlib's default file store lands here.
@@ -963,6 +973,37 @@ def _set_favorite(filename: str, favorited: bool) -> Dict[str, Any]:
     return {"ok": True, "filename": target.name, "favorited": favorited}
 
 
+def _ep_forward_payload() -> Dict[str, Any]:
+    """读 EP Forward 观察 JSON；文件不存在时 ok=False，不扫描 journal。"""
+    if not EP_FORWARD_JSON.is_file():
+        return {
+            "ok": False,
+            "exists": False,
+            "url": "/ep_forward_view.html",
+            "error": "尚未导出，请先刷新 EP Forward",
+        }
+    try:
+        data = json.loads(EP_FORWARD_JSON.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return {"ok": False, "exists": True, "url": "/ep_forward_view.html", "error": str(exc)}
+    gate = data.get("gate") if isinstance(data, dict) else {}
+    if not isinstance(gate, dict):
+        gate = {}
+    return {
+        "ok": True,
+        "exists": True,
+        "url": "/ep_forward_view.html",
+        "package": data.get("package"),
+        "kind": data.get("kind"),
+        "note": data.get("note"),
+        "generated_at": data.get("generated_at"),
+        "n_days": data.get("n_days"),
+        "latest_date": data.get("latest_date"),
+        "gate": gate,
+        "data_url": "/data/EP_Shadow_Forward_view.json",
+    }
+
+
 def _list_results() -> List[Dict[str, Any]]:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     favorites = _load_favorites()
@@ -1646,6 +1687,10 @@ class ConsoleHandler(SimpleHTTPRequestHandler):
             _json_response(self, 200, {"results": _list_results()})
             return
 
+        if path == "/api/ep-forward":
+            _json_response(self, 200, _ep_forward_payload())
+            return
+
         if path == "/api/favorites/common-holdings":
             qs = parse_qs(parsed.query)
             raw_date = (qs.get("date") or [""])[0].strip()
@@ -1667,6 +1712,9 @@ class ConsoleHandler(SimpleHTTPRequestHandler):
 
         if path == "/positions_view.html":
             return self._serve_file(CONSOLE_DIR / "positions_view.html", "text/html; charset=utf-8")
+
+        if path == "/ep_forward_view.html":
+            return self._serve_file(CONSOLE_DIR / "ep_forward_view.html", "text/html; charset=utf-8")
 
         if path == "/common_holdings.html":
             return self._serve_file(CONSOLE_DIR / "common_holdings.html", "text/html; charset=utf-8")
@@ -1883,6 +1931,18 @@ class ConsoleHandler(SimpleHTTPRequestHandler):
                 ]
                 job = _start_job("export", cmd)
                 _json_response(self, 200, {"ok": True, "job": job, "exp_name": exp_name})
+                return
+
+            if path == "/api/ep-forward/refresh":
+                # 只读扫描 journal 写出观察 JSON，绝不向 journal 写入
+                cmd = [
+                    sys.executable,
+                    str(CONSOLE_DIR / "export_ep_forward_view.py"),
+                    f"--journal-root={EP_FORWARD_JOURNAL_ROOT}",
+                    f"--out={EP_FORWARD_JSON}",
+                ]
+                job = _start_job("ep-forward-refresh", cmd)
+                _json_response(self, 200, {"ok": True, "job": job})
                 return
 
             if path == "/api/results/delete":

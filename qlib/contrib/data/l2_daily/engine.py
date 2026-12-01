@@ -24,7 +24,7 @@ from .groups import (
     calc_order_factors,
     calc_trade_factors,
 )
-from .util import canonical_symbol, is_equity
+from .util import canonical_symbol, is_default_symbol
 
 _log = logging.getLogger(__name__)
 _FILE_TYPES = ("行情", "逐笔成交", "逐笔委托")
@@ -45,36 +45,80 @@ def _usable_csv(path: Path) -> bool:
         return False
 
 
-def resolve_code_dir(day_dir: Path, code: str) -> str | None:
-    """按大小写不敏感找到真实目录名；没有则 None。"""
+def list_code_dir_candidates(day_dir: Path, code: str) -> list[str]:
+    """按优先级列出可能目录：查询名精确匹配 → 同数字码兄弟（canonical 市场后缀优先）。
+
+    厂商常把沪市 5xxxxx 打成 `.SZ`，宽表却是 canonical `.SH`。同码多目录时
+    不能只靠 iterdir 顺序；空壳精确目录也不能挡住后面有数据的兄弟目录。
+    """
     if not day_dir.is_dir():
-        return None
+        return []
     target = str(code).lower()
+    num = str(code).split(".")[0].lower()
+    preferred_suffix = canonical_symbol(code).split(".")[-1].lower()
+    exact_name: str | None = None
+    siblings: list[str] = []
     for child in day_dir.iterdir():
-        if child.is_dir() and child.name.lower() == target:
-            return child.name
-    return None
+        if not child.is_dir():
+            continue
+        name = child.name
+        lowered = name.lower()
+        child_num = lowered.split(".")[0]
+        if lowered == target:
+            exact_name = name
+        if child_num == num:
+            siblings.append(name)
+
+    ordered: list[str] = []
+    seen: set[str] = set()
+
+    def _add(name: str) -> None:
+        key = name.lower()
+        if key in seen:
+            return
+        seen.add(key)
+        ordered.append(name)
+
+    if exact_name is not None:
+        _add(exact_name)
+
+    def _rank(name: str) -> tuple[int, str]:
+        parts = name.lower().rsplit(".", 1)
+        suffix = parts[1] if len(parts) == 2 else ""
+        # canonical 市场后缀优先，其余按名字稳定排序
+        return (0 if suffix == preferred_suffix else 1, name.lower())
+
+    for name in sorted(siblings, key=_rank):
+        _add(name)
+    return ordered
+
+
+def resolve_code_dir(day_dir: Path, code: str) -> str | None:
+    """按大小写不敏感找到真实目录名；没有则 None。同码多后缀时优先 canonical 市场。"""
+    candidates = list_code_dir_candidates(day_dir, code)
+    return candidates[0] if candidates else None
 
 
 def source_file_path(root: Path, date: str, code: str, ftype: str) -> Path | None:
-    """只认非空 CSV；不存在或 0 字节返回 None。大小写不对时回退真实目录。"""
+    """只认非空 CSV；精确目录无文件时继续试同码兄弟目录（含错后缀）。"""
     day_dir = Path(root) / str(date)
-    csv_path = day_dir / str(code) / f"{ftype}.csv"
-    if _usable_csv(csv_path):
-        return csv_path
-    actual = resolve_code_dir(day_dir, code)
-    if actual is None or actual == str(code):
-        return None
-    csv_path = day_dir / actual / f"{ftype}.csv"
-    return csv_path if _usable_csv(csv_path) else None
+    for actual in list_code_dir_candidates(day_dir, code):
+        csv_path = day_dir / actual / f"{ftype}.csv"
+        if _usable_csv(csv_path):
+            return csv_path
+    # 候选为空时再试字面路径（目录尚未被 list 到的极端情况）
+    direct = day_dir / str(code) / f"{ftype}.csv"
+    return direct if _usable_csv(direct) else None
 
 
 def list_codes(books_root: Path, trade_date: str) -> list[str]:
-    """列出当日股票代码（目录真名，供读文件）。"""
+    """列出当日标的代码（A 股 + 场内基金/ETF；目录真名，供读文件）。"""
     day = Path(books_root) / str(trade_date)
     if not day.is_dir():
         return []
-    return sorted(child.name for child in day.iterdir() if child.is_dir() and is_equity(child.name))
+    return sorted(
+        child.name for child in day.iterdir() if child.is_dir() and is_default_symbol(child.name)
+    )
 
 
 def _needed_ftypes(factor_groups: list[str]) -> tuple[str, ...]:

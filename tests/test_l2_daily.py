@@ -83,6 +83,101 @@ def test_canonical_symbol_normalizes_suffix() -> None:
     assert canonical_symbol("600000.sh") == "600000.SH"
     assert canonical_symbol("000001.sz") == "000001.SZ"
     assert canonical_symbol("600000.SH") == "600000.SH"
+    # 沪市 5xxxxx 即使目录后缀错成 .SZ，也要规范成 .SH
+    assert canonical_symbol("510050.SZ") == "510050.SH"
+    assert canonical_symbol("501001.sz") == "501001.SH"
+
+
+def test_market_of_treats_sh_funds_as_shanghai() -> None:
+    """5xxxxx 为沪市基金/ETF；厂商错后缀也不能改市场判断。"""
+    from qlib.contrib.data.l2_daily.util import market_of
+
+    assert market_of("510300.SH") == "SH"
+    assert market_of("501001.SZ") == "SH"
+    assert market_of("588000") == "SH"
+    assert market_of("600000.SH") == "SH"
+    assert market_of("000001.SZ") == "SZ"
+    assert market_of("159919.SZ") == "SZ"
+
+
+def test_prepare_trades_keeps_sh_fund_empty_trade_code() -> None:
+    """沪市基金成交代码常为空；误判 SZ 会滤光，必须按 SH 保留。"""
+    # 模拟万得沪市 ETF：有成交代码列但值为空
+    frame = pd.DataFrame(
+        {
+            "时间": ["093000001", "093001000"],
+            "成交价格": [29570, 29580],
+            "成交数量": [100, 200],
+            "成交代码": ["", ""],
+            "BS标志": ["B", "S"],
+            "叫买序号": ["1", "2"],
+            "叫卖序号": ["3", "4"],
+        }
+    )
+    for code in ("510050.SH", "510050.SZ", "501001.SZ"):
+        prepared = prepare_trades(frame, code)
+        assert len(prepared) == 2, code
+        assert not math.isnan(float(calc_trade_factors(frame, code)["l2_trade_count"]))
+
+
+def test_prepare_trades_sz_equity_still_requires_trade_code_zero() -> None:
+    """深市股票仍只保留成交代码 0；撤单 C 且价格 0 不进成交。"""
+    equity = pd.DataFrame(
+        {
+            "时间": ["093000001", "093001000"],
+            "成交价格": [100000, 0],
+            "成交数量": [100, 200],
+            "成交代码": ["0", "C"],
+            "BS标志": ["B", ""],
+            "叫买序号": ["1", "0"],
+            "叫卖序号": ["2", "3"],
+        }
+    )
+    prepared = prepare_trades(equity, "000001.SZ")
+    assert len(prepared) == 1
+    assert float(prepared.iloc[0]["qty"]) == 100.0
+
+    # 仅撤单的深市 LOF：无有效成交，prep 为空
+    cancel_only = pd.DataFrame(
+        {
+            "时间": ["093024960", "095625170"],
+            "成交价格": [0, 0],
+            "成交数量": [100, 1000],
+            "成交代码": ["C", "C"],
+            "BS标志": ["B", ""],
+            "叫买序号": ["49035", "25913"],
+            "叫卖序号": ["0", "0"],
+        }
+    )
+    assert len(prepare_trades(cancel_only, "160142.SZ")) == 0
+    assert math.isnan(float(calc_trade_factors(cancel_only, "160142.SZ")["l2_trade_count"]))
+
+
+def test_is_default_symbol_includes_funds_excludes_convertible() -> None:
+    """日频默认标的：A 股 + 场内基金/ETF；可转债仍排除。"""
+    from qlib.contrib.data.l2_daily.util import is_default_symbol, is_equity, is_fund
+
+    assert is_equity("600000.SH") and is_default_symbol("600000.SH")
+    assert is_fund("510300.SH") and is_default_symbol("510300.SH")
+    assert is_fund("159919.SZ") and is_default_symbol("159919.sz")
+    assert is_fund("588000.SH") and is_default_symbol("588000")
+    assert not is_fund("110059.SH")
+    assert not is_default_symbol("110059.SH")
+    assert not is_default_symbol("123456.SZ")
+
+
+def test_list_codes_includes_funds(tmp_path: Path) -> None:
+    """list_codes 应枚举股票与场内基金目录，跳过可转债。"""
+    from qlib.contrib.data.l2_daily.engine import list_codes
+
+    day = "20170510"
+    for name in ("600000.SH", "159919.sz", "510300.SH", "110059.SH"):
+        (tmp_path / day / name).mkdir(parents=True)
+    codes = list_codes(tmp_path, day)
+    assert "600000.SH" in codes
+    assert "159919.sz" in codes
+    assert "510300.SH" in codes
+    assert "110059.SH" not in codes
 
 
 def test_as_time_short_hhmmss_right_pads_ms() -> None:
@@ -202,7 +297,7 @@ def test_check_day_matches_lowercase_wide_symbol(tmp_path: Path) -> None:
         "093000001,147000,100,0,B,1,2\n"
         "093100001,148000,100,0,S,3,4\n",
     )
-    # ETF 有成交但不进宽表；随机样本不能抽到它，否则会误报宽表为空。
+    # ETF 同样进入日频宽表；补进 wide，避免随机补样对账误报。
     _write_gb18030(
         tmp_path / day / "159919.sz" / "逐笔成交.csv",
         "时间,成交价格,成交数量,成交代码,BS标志,叫买序号,叫卖序号\n"
@@ -210,14 +305,21 @@ def test_check_day_matches_lowercase_wide_symbol(tmp_path: Path) -> None:
     )
     live = calc_group_for_symbol(tmp_path, day, "600000.sh", "trade")
     assert live is not None
+    live_etf = calc_group_for_symbol(tmp_path, day, "159919.sz", "trade")
+    assert live_etf is not None
     row = {col: 1.0 for col in wide_columns()}
     row["trade_date"] = day
     row["symbol"] = "600000.sh"
     row["l2_trade_count"] = live["l2_trade_count"]
     row["l2_vwap"] = live["l2_vwap"]
+    etf_row = {col: 1.0 for col in wide_columns()}
+    etf_row["trade_date"] = day
+    etf_row["symbol"] = "159919.sz"
+    etf_row["l2_trade_count"] = live_etf["l2_trade_count"]
+    etf_row["l2_vwap"] = live_etf["l2_vwap"]
     report = check_day(
         day=day,
-        wide=pd.DataFrame([row]),
+        wide=pd.DataFrame([row, etf_row]),
         raw_root=tmp_path,
         old_wide=None,
         qa_dir=tmp_path / "qa",
@@ -366,6 +468,115 @@ def test_drop_rows_without_trade_source(tmp_path: Path) -> None:
     kept = drop_rows_without_trade_source(wide, tmp_path, "20170104")
     assert list(kept["symbol"]) == ["000001.SZ"]
     assert trade_source_miss_rate(tmp_path, "20170104", ["000001.SZ", "000029.SZ"]) == 0.5
+
+
+def test_resolve_code_dir_falls_back_on_wrong_market_suffix(tmp_path: Path) -> None:
+    """沪市基金目录被打成 .SZ 时，用 .SH / 数字码仍能解析到真目录。"""
+    from qlib.contrib.data.l2_daily.engine import resolve_code_dir, source_file_path
+    from qlib.contrib.data.l2_daily.qa import drop_rows_without_trade_source, has_trade_source
+
+    day = tmp_path / "20261201"
+    vendor = day / "563850.SZ"
+    vendor.mkdir(parents=True)
+    (vendor / "逐笔成交.csv").write_text("t", encoding="utf-8")
+
+    assert resolve_code_dir(day, "563850.SH") == "563850.SZ"
+    assert resolve_code_dir(day, "563850.SZ") == "563850.SZ"
+    assert source_file_path(tmp_path, "20261201", "563850.SH", "逐笔成交") is not None
+    assert has_trade_source(tmp_path, "20261201", "563850.SH")
+
+    # canonical 宽表行不能因后缀错配被 drop
+    wide = pd.DataFrame({"symbol": ["563850.SH"], "l2_trade_count": [503.0]})
+    kept = drop_rows_without_trade_source(wide, tmp_path, "20261201")
+    assert list(kept["symbol"]) == ["563850.SH"]
+
+
+def test_source_file_path_skips_empty_exact_dir_for_sibling(tmp_path: Path) -> None:
+    """空壳 .SH 精确目录不能挡住同码有数据的 .SZ 兄弟。"""
+    from qlib.contrib.data.l2_daily.engine import list_code_dir_candidates, source_file_path
+
+    day = tmp_path / "20261201"
+    shell = day / "563850.SH"
+    real = day / "563850.SZ"
+    shell.mkdir(parents=True)
+    real.mkdir(parents=True)
+    (shell / "逐笔成交.csv").write_bytes(b"")  # 0 字节占位
+    (real / "逐笔成交.csv").write_text("ok", encoding="utf-8")
+
+    cands = list_code_dir_candidates(day, "563850.SH")
+    assert cands[0] == "563850.SH"
+    assert "563850.SZ" in cands
+
+    hit = source_file_path(tmp_path, "20261201", "563850.SH", "逐笔成交")
+    assert hit is not None
+    assert hit.parent.name == "563850.SZ"
+
+
+def test_list_code_dir_candidates_prefers_canonical_suffix(tmp_path: Path) -> None:
+    """同码双后缀且都有文件时，优先 canonical 市场目录。"""
+    from qlib.contrib.data.l2_daily.engine import list_code_dir_candidates, source_file_path
+
+    day = tmp_path / "20261201"
+    for name in ("510050.SZ", "510050.SH"):
+        path = day / name
+        path.mkdir(parents=True)
+        (path / "逐笔成交.csv").write_text(name, encoding="utf-8")
+
+    cands = list_code_dir_candidates(day, "510050")
+    assert cands[0] == "510050.SH"
+    hit = source_file_path(tmp_path, "20261201", "510050", "逐笔成交")
+    assert hit is not None and hit.parent.name == "510050.SH"
+
+
+def test_sh_fund_wrong_suffix_uses_shanghai_order_cancel_path() -> None:
+    """厂商 510050.SZ 目录名仍必须走沪市委托 A + 委托流撤单 D。"""
+    from qlib.contrib.data.l2_daily._prep import cancel_records, reconstruct_orders
+
+    orders = pd.DataFrame(
+        {
+            "交易所委托号": ["100", "200", "300"],
+            "委托类型": ["A", "0", "D"],
+            "委托代码": ["B", "S", "B"],
+            "委托数量": [100, 200, 50],
+            "委托价格": [100000, 100000, 100000],
+            "时间": ["093000000", "093001000", "093002000"],
+        }
+    )
+    # 沪市风格成交：成交代码为空；主动买对应叫买序号
+    trades = pd.DataFrame(
+        {
+            "时间": ["093030000"],
+            "成交价格": [100000],
+            "成交数量": [100],
+            "成交代码": [""],
+            "BS标志": ["B"],
+            "叫买序号": ["100"],
+            "叫卖序号": ["999"],
+        }
+    )
+    # 错后缀仍按 SH：只保留委托类型 A，并与成交补量 outer merge
+    book = reconstruct_orders(orders, trades, "510050.SZ")
+    assert set(book["order_id"].astype(str)) == {"100"}
+    assert float(book.loc[book["order_id"].astype(str).eq("100"), "qty"].iloc[0]) == 200.0
+
+    # 沪市撤单只看委托流 D，不看成交里的 C
+    cancels = cancel_records(orders, trades, "510050.SZ")
+    assert list(cancels["order_id"].astype(str)) == ["300"]
+
+    trades_only_c = pd.DataFrame(
+        {
+            "时间": ["093040000"],
+            "成交价格": [0],
+            "成交数量": [10],
+            "成交代码": ["C"],
+            "BS标志": [""],
+            "叫买序号": ["400"],
+            "叫卖序号": ["0"],
+        }
+    )
+    assert len(cancel_records(orders.iloc[:1], trades_only_c, "510050.SZ")) == 0
+    # 对照：真深市会吃成交 C
+    assert len(cancel_records(orders.iloc[:1], trades_only_c, "159919.SZ")) == 1
 
 
 def test_dropna_cols_drops_missing_trade_count() -> None:

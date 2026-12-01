@@ -177,6 +177,23 @@
       <pre id="jobLog" class="log">尚无任务</pre>
     </section>
 
+    <section class="card wide ep-forward-card" id="epForwardCard">
+      <div class="row between">
+        <h2>EP Forward 观察</h2>
+        <div class="row">
+          <a class="btn ghost" id="epFwdOpen" href="/ep_forward_view.html">打开详情</a>
+          <button type="button" id="btnEpFwdRefresh" class="btn ghost">刷新</button>
+        </div>
+      </div>
+      <div class="status-grid" id="epFwdGrid">
+        <div><span class="label">闸门</span><div id="epFwdVerdict">—</div></div>
+        <div><span class="label">进度</span><div id="epFwdProgress">—</div></div>
+        <div><span class="label">最近观察日</span><div id="epFwdLatest">—</div></div>
+        <div><span class="label">Paper / Live</span><div id="epFwdPaper">NO / NO</div></div>
+      </div>
+      <p class="hint" id="epFwdHint">前向观察 / 非净值回测，不进入上方训练历史。</p>
+    </section>
+
     <section class="card wide">
       <div class="row between">
         <h2>历史训练结果</h2>

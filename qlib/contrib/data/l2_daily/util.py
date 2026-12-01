@@ -17,21 +17,40 @@ TAIL_30_START = "143000000"
 
 
 def market_of(code: str) -> str:
-    """6/9 开头为沪市（含科创板），其余深市。"""
+    """按代码首位判市场：5 沪市基金/ETF，6/9 沪市股票（含科创/B），其余深市。
+
+    厂商包可能把 5xxxxx 打成 .SZ 目录名，仍必须以代码位为准，否则会误走深市
+    「成交代码==0」过滤，把空成交代码的沪市成交全部滤掉。
+    """
     text = str(code).split(".")[0]
-    return "SH" if text[:1] in "69" else "SZ"
+    return "SH" if text[:1] in "569" else "SZ"
 
 
 def canonical_symbol(code: str) -> str:
-    """统一成 600000.SH / 000001.SZ，避免万得目录大小写把同一只股票拆成两行。"""
+    """统一成 600000.SH / 000001.SZ / 510050.SH，避免万得目录大小写或错后缀拆行。"""
     num = str(code).split(".")[0]
     return f"{num}.{market_of(num)}"
 
 
 def is_equity(code: str) -> bool:
-    """A 股：深市 0/3、沪市 6。基金和可转债不进入因子。"""
+    """A 股股票过滤：深市 0/3、沪市 6（不含基金/可转债）。"""
     text = str(code).split(".")[0]
     return len(text) == 6 and text[:1] in ("0", "3", "6")
+
+
+def is_fund(code: str) -> bool:
+    """场内基金/ETF：沪市 5 开头，深市 15/16/17/18；不含可转债 11/12。"""
+    text = str(code).split(".")[0]
+    if len(text) != 6:
+        return False
+    if text[:1] == "5":
+        return True
+    return text.startswith(("15", "16", "17", "18"))
+
+
+def is_default_symbol(code: str) -> bool:
+    """Level2 日频默认标的：A 股 + 场内基金/ETF。"""
+    return is_equity(code) or is_fund(code)
 
 
 def as_time(series: pd.Series) -> pd.Series:

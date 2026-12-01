@@ -83,3 +83,5 @@ examples/benchmarks/_factor_sweep/logs
 
 # get_or_create_path 在 ~/tmp 不可写时的临时权重
 .qlib_tmp/
+data/A股数据/_parquet/
+.vendor_py/

@@ -87,6 +87,9 @@ body {
 
 .card.wide { width: 100%; }
 
+.ep-forward-card h2 { margin-bottom: 0; }
+.ep-forward-card .status-grid { margin-top: 0.85rem; }
+
 .card h2 {
   margin: 0 0 0.85rem;
   font-size: 0.95rem;

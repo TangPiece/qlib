@@ -359,6 +359,24 @@
       .join("");
   }
 
+  /** 首页独立卡片：读 /api/ep-forward，不混入训练历史。 */
+  async function refreshEpForward() {
+    const data = await api("/api/ep-forward");
+    const gate = data.gate || {};
+    $("epFwdVerdict").textContent = gate.verdict || (data.error ? "未导出" : "—");
+    $("epFwdProgress").textContent = gate.progress || "—";
+    $("epFwdLatest").textContent = data.latest_date || "—";
+    const paper = gate.paper ? "YES" : "NO";
+    const live = gate.live_ready ? "YES" : "NO";
+    $("epFwdPaper").textContent = `${paper} / ${live}`;
+    const bits = [];
+    if (data.note) bits.push(data.note);
+    if (data.n_days != null) bits.push(`${data.n_days} 个观察日`);
+    if (data.generated_at) bits.push("导出 " + data.generated_at);
+    if (data.error) bits.push(data.error);
+    $("epFwdHint").textContent = bits.join(" · ") || "前向观察 / 非净值回测";
+  }
+
   async function toggleFavorite(filename, favorited) {
     await api("/api/results/favorite", {
       method: "POST",
@@ -450,6 +468,9 @@
             if (job.kind === "export") {
               refreshResults().catch(() => {});
             }
+            if (job.kind === "ep-forward-refresh") {
+              refreshEpForward().catch(() => {});
+            }
           } else {
             toast(`${job.kind} 失败: ${job.error || "unknown"}`, true);
           }
@@ -471,9 +492,22 @@
 
   $("btnRefresh").addEventListener("click", () => {
     refreshStatus()
-      .then(() => refreshResults())
+      .then(() => Promise.all([refreshResults(), refreshEpForward()]))
       .then(() => toast("已刷新"))
       .catch((e) => toast(e.message, true));
+  });
+
+  $("btnEpFwdRefresh").addEventListener("click", async () => {
+    try {
+      const data = await api("/api/ep-forward/refresh", {
+        method: "POST",
+        body: JSON.stringify({}),
+      });
+      toast("已启动 EP Forward 刷新");
+      await watchJob(data.job);
+    } catch (e) {
+      toast(e.message, true);
+    }
   });
 
   $("btnRefreshResults").addEventListener("click", () => {
@@ -750,7 +784,7 @@
       if (data.active_job && data.active_job.id) {
         watchJob(data.active_job);
       }
-      return refreshResults();
+      return Promise.all([refreshResults(), refreshEpForward()]);
     })
     .catch((e) => toast(e.message, true));
 })();
