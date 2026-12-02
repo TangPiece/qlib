@@ -136,7 +136,7 @@
         <h1>EP Forward 观察</h1>
         <a class="btn ghost" href="/">返回控制台</a>
       </div>
-      <p class="sub">前向观察 · 锚点前演练分开展示 · 只读源数据</p>
+      <p class="sub">前向观察 · 执行层 lean_compat（LEAN 同语义）· 锚点前演练分开展示 · 只读 journal</p>
     </div>
   </header>
   <main class="layout">
@@ -159,7 +159,7 @@
         <input type="date" id="dateInput" />
         <select id="daySelect"></select>
         <button type="button" class="btn ghost" id="nextBtn">后一日 →</button>
-        <!-- 重导观察 JSON（只读 journal），有新观察日时刷新页面 -->
+        <!-- 追加新 Forward 日（不可覆盖）并重导观察 JSON -->
         <button type="button" class="btn" id="refreshBtn">更新</button>
         <span class="hint" id="refreshStatus" style="display:inline;margin:0"></span>
         <div class="stats">
@@ -222,8 +222,8 @@
 
       <div class="split-2">
         <section class="card">
-          <h2>相对前日 · 目标新进</h2>
-          <p class="hint">信号日为目标换仓预告，成交按 T+1 Open。</p>
+          <h2 id="enterTitle">目标新进</h2>
+          <p class="hint" id="enterHint">相对前日目标集合差；非当日成交清单。信号日为换仓预告，成交按 T+1 Open。</p>
           <div class="table-wrap">
             <table class="fwd" id="enterTable">
               <thead><tr><th>代码</th><th>名称</th><th>权重</th><th>行业</th></tr></thead>
@@ -232,7 +232,7 @@
           </div>
         </section>
         <section class="card">
-          <h2>相对前日 · 目标退出</h2>
+          <h2 id="exitTitle">目标退出</h2>
           <p class="hint">卖出参考日 = 观察日下一交易日（T+1 Open）。</p>
           <div class="table-wrap">
             <table class="fwd" id="exitTable">
@@ -259,11 +259,11 @@
 
       <section class="card">
         <h2>执行模拟</h2>
-        <p class="hint">journal 全日仅 BUY_INTENT、按<strong>当日 open</strong>估 lots，非 T+1 成交账本；无 SELL 行。</p>
+        <p class="hint" id="execHint">执行层：lean_compat（与 LEAN Snapshot 算法同语义）；含 BUY/SELL；非 journal BUY_INTENT。</p>
         <div class="table-wrap">
           <table class="fwd" id="execTable">
             <thead>
-              <tr><th>资金</th><th>代码</th><th>方向</th><th>计划/成交手</th><th>价格</th><th>原因</th></tr>
+              <tr><th>资金</th><th>代码</th><th>方向</th><th>股数</th><th>价格</th><th>原因</th></tr>
             </thead>
             <tbody></tbody>
           </table>
@@ -335,7 +335,7 @@
 
       <div class="split-2">
         <section class="card">
-          <h2>相对前日 · 新进</h2>
+          <h2 id="rehEnterTitle">新进</h2>
           <div class="table-wrap">
             <table class="fwd" id="rehEnterTable">
               <thead><tr><th>代码</th><th>名称</th><th>权重</th></tr></thead>
@@ -344,7 +344,7 @@
           </div>
         </section>
         <section class="card">
-          <h2>相对前日 · 退出</h2>
+          <h2 id="rehExitTitle">退出</h2>
           <div class="table-wrap">
             <table class="fwd" id="rehExitTable">
               <thead><tr><th>代码</th><th>名称</th><th>权重</th><th>买入日</th><th>收益率</th></tr></thead>
@@ -402,9 +402,11 @@
     }
     function renderBanner() {
       const g = payload.gate || {};
+      const eng = payload.execution_engine || "—";
       $("banner").innerHTML = `
         <div><span class="tag">观察</span><strong>${esc(g.verdict || "—")}</strong>
           · 进度 <strong>${esc(g.progress || "—")}</strong>
+          · 执行 <strong>${esc(eng)}</strong>
           · Paper ${g.paper ? "YES" : "NO"} · Live ${g.live_ready ? "YES" : "NO"}</div>
         <p class="hint">锚点后 ${esc(g.forward_after_anchor || "—")} · 最近日 ${esc(payload.latest_date || "—")}
           · ${esc(payload.n_days || 0)} 个观察日 · ${esc(payload.note || "")}</p>`;
@@ -473,7 +475,7 @@
           <td class="${d.drift_100k ? "halt" : ""}">${pct(d.util_100k)}</td>
           <td class="${d.drift_200k ? "halt" : ""}">${pct(d.util_200k)}</td>
           <td class="${d.drift_100k || d.drift_200k ? "halt" : "ok"}">${esc(drift)}</td>
-          <td>${esc(d.n_hold != null ? d.n_hold : (d.holdings || []).length)}</td>
+          <td>${esc(d.n_display_hold != null ? d.n_display_hold : (d.n_hold != null ? d.n_hold : (d.holdings || []).length))}</td>
           <td class="${(d.exec_halt_n || 0) > 0 ? "halt" : "ok"}">${esc(d.exec_halt_n != null ? d.exec_halt_n : "—")}</td>
         </tr>`;
       }).join("");
@@ -549,6 +551,15 @@
         <td>${esc(r.industry_name)}</td>
       </tr>`).join("");
     }
+    /** 从进出行取统一操作日；多值时取众数，否则首个非空。 */
+    function opDateFromRows(rows, field, fallback) {
+      const vals = (rows || []).map((r) => String((r && r[field]) || "")).filter(Boolean);
+      if (!vals.length) return fallback || "—";
+      const counts = {};
+      vals.forEach((v) => { counts[v] = (counts[v] || 0) + 1; });
+      return Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b))[0];
+    }
+
     function renderDay() {
       const d = currentDay();
       if (!d) {
@@ -556,8 +567,18 @@
         $("dayHint").textContent = "暂无观察日";
         return;
       }
+      // 展示持仓：优先 display_holdings（实际账本 / 信号日回退）
+      const holds = (d.display_holdings && d.display_holdings.length)
+        ? d.display_holdings
+        : (d.holdings || []).filter((h) => {
+            const lots = h.actual_lots;
+            const aw = h.actual_weight_100k;
+            return (typeof lots === "number" && lots > 0) || (typeof aw === "number" && Math.abs(aw) > 1e-9);
+          });
+      const holdN = d.n_display_hold != null ? d.n_display_hold : holds.length;
+
       $("stType").textContent = d.is_signal_day ? "信号日" : "持仓日";
-      $("stHold").textContent = String(d.n_hold != null ? d.n_hold : (d.holdings || []).length);
+      $("stHold").textContent = String(holdN);
       $("stUtil100").textContent = pct(d.util_100k);
       $("stUtil200").textContent = pct(d.util_200k);
       $("stHalt").textContent = String(d.exec_halt_n != null ? d.exec_halt_n : "—");
@@ -568,7 +589,7 @@
         ["状态", d.status || "—"],
         ["类型", d.is_signal_day ? "信号日" : "持仓日"],
         ["信号日", d.signal_date || "—"],
-        ["持仓数", String(d.n_hold != null ? d.n_hold : (d.holdings || []).length)],
+        ["持仓数", String(holdN)],
         ["100k 利用率", pct(d.util_100k)],
         ["200k 利用率", pct(d.util_200k)],
         ["执行 halt", String(d.exec_halt_n != null ? d.exec_halt_n : "—")],
@@ -584,6 +605,13 @@
       const bits = [];
       if (d.fail_reason) bits.push("失败：" + d.fail_reason);
       if (!d.is_signal_day && d.signal_date) bits.push("持仓沿用信号日 " + d.signal_date);
+      if (d.display_holdings_source === "prev_book_fallback") bits.push("持仓展示回退上一观察日账本");
+      // 信号 T+1 开仓日：LEAN 全仓重建，买入日均为本日；目标新进为空只说明目标集合相对前日无变
+      const isEntryDay = !!d.lean_rebalance;
+      const noEntered = !(d.entered && d.entered.length);
+      if (isEntryDay && noEntered) {
+        bits.push("本日为信号 T+1 差额换仓。重叠标的续持、买入日不变；目标新进为空表示相对前日目标集合无变化");
+      }
       if (d.signal_blocked) bits.push("信号被阻断");
       if (d.drift_100k) bits.push("100k drift");
       if (d.drift_200k) bits.push("200k drift");
@@ -596,7 +624,6 @@
         : '<tr><td colspan="3" class="empty">无行业汇总</td></tr>';
 
       // 全仓 STALE_INTERVAL 时提示行业映射过期（不改源数据）
-      const holds = d.holdings || [];
       const mapStatuses = holds.map((h) => String(h.mapping_status || ""));
       const allStale = holds.length > 0 && mapStatuses.every((s) => s === "STALE_INTERVAL");
       const missingN = mapStatuses.filter((s) => s === "MISSING").length;
@@ -627,8 +654,16 @@
           }).join("")
         : '<tr><td colspan="11" class="empty">无持仓</td></tr>';
 
-      fillTurnTable("enterTable", d.entered, idx === 0 ? "首个观察日，无目标新进" : "相对前日无目标新进");
-      fillTurnTable("exitTable", d.exited, idx === 0 ? "首个观察日，无目标退出" : "相对前日无目标退出", 7);
+      // 标题改为具体操作日（新进=买入日，退出=卖出参考日）
+      const enterOp = opDateFromRows(d.entered, "entry_date", d.date);
+      const exitOp = opDateFromRows(d.exited, "exit_date", d.date);
+      const enterTitle = $("enterTitle");
+      const exitTitle = $("exitTitle");
+      if (enterTitle) enterTitle.textContent = `${enterOp} · 目标新进`;
+      if (exitTitle) exitTitle.textContent = `${exitOp} · 目标退出`;
+
+      fillTurnTable("enterTable", d.entered, idx === 0 ? "首个观察日，无目标新进" : "本日无目标新进");
+      fillTurnTable("exitTable", d.exited, idx === 0 ? "首个观察日，无目标退出" : "本日无目标退出", 7);
 
       const rec = d.reconciliation || [];
       $("reconTable").querySelector("tbody").innerHTML = rec.length
@@ -640,14 +675,28 @@
         : '<tr><td colspan="5" class="empty">无对账</td></tr>';
 
       const ex = d.execution || [];
+      const eng = d.execution_engine || (payload && payload.execution_engine) || "";
+      const execHint = $("execHint");
+      if (execHint) {
+        execHint.textContent = eng === "lean_compat_continuous_rebalance_v1" || eng === "lean_compat_offline_v1"
+          ? "执行层：T+1 Open 差额换仓（重叠标的续持）；先卖后买。历史 journal 不改。"
+          : "执行层未合并 lean_compat，回退 journal BUY_INTENT（仅供参考）。";
+      }
       $("execTable").querySelector("tbody").innerHTML = ex.length
-        ? ex.map((r) => `<tr>
-            <td>${esc(r.capital)}</td><td>${esc(r.asset)}</td><td>${esc(r.side)}</td>
-            <td>${esc(r.planned_lots)} / ${esc(r.filled_lots)}</td>
+        ? ex.map((r) => {
+            const side = String(r.side || "");
+            const sideCls = side.toLowerCase().includes("sell") ? "halt" : "ok";
+            const qty = r.filled_lots != null ? r.filled_lots : r.planned_lots;
+            const reasonOk = ["ok", "exit", "lot_cash_partial", "lot_floor_partial"].includes(String(r.reason || ""));
+            return `<tr>
+            <td>${esc(r.capital)}</td><td>${esc(r.asset)}</td>
+            <td class="${sideCls}">${esc(side)}</td>
+            <td>${esc(qty)}</td>
             <td>${fmt(r.raw_exec_price, 3)}</td>
-            <td class="${r.reason === "ok" ? "ok" : "halt"}">${esc(r.reason)}${r.unfilled_reason ? " · " + esc(r.unfilled_reason) : ""}</td>
-          </tr>`).join("")
-        : '<tr><td colspan="6" class="empty">无执行模拟</td></tr>';
+            <td class="${reasonOk ? "ok" : "halt"}">${esc(r.reason)}${r.unfilled_reason ? " · " + esc(r.unfilled_reason) : ""}</td>
+          </tr>`;
+          }).join("")
+        : '<tr><td colspan="6" class="empty">无执行（本日无买卖）</td></tr>';
     }
 
     /* ---- Rehearsal ---- */
@@ -784,16 +833,24 @@
           }).join("")
         : '<tr><td colspan="8" class="empty">无持仓（现金日）</td></tr>';
 
+      // 演练页标题同样改为操作日
+      const rehEnterOp = opDateFromRows(d.entered, "entry_date", d.date);
+      const rehExitOp = opDateFromRows(d.exited, "exit_date", d.date);
+      const rehEnterTitle = $("rehEnterTitle");
+      const rehExitTitle = $("rehExitTitle");
+      if (rehEnterTitle) rehEnterTitle.textContent = `${rehEnterOp} · 新进`;
+      if (rehExitTitle) rehExitTitle.textContent = `${rehExitOp} · 退出`;
+
       fillTurnTable(
         "rehEnterTable",
         d.entered,
-        rehIdx === 0 ? "首个演练日，无新进" : "相对前日无新进",
+        rehIdx === 0 ? "首个演练日，无新进" : "本日无新进",
         3
       );
       fillTurnTable(
         "rehExitTable",
         d.exited,
-        rehIdx === 0 ? "首个演练日，无退出" : "相对前日无退出",
+        rehIdx === 0 ? "首个演练日，无退出" : "本日无退出",
         5
       );
     }
@@ -909,10 +966,9 @@
         if (job.status === "finished") {
           await loadForward(keepFwd);
           await loadRehearsal(keepReh, true);
-          setRefreshStatus(
-            "已更新 · " + (payload && payload.latest_date ? payload.latest_date : "完成"),
-            false
-          );
+          // AI: 用重载后的 payload.latest_date 展示最新观察日
+          const latest = payload && payload.latest_date ? payload.latest_date : "完成";
+          setRefreshStatus("已更新 · " + latest, false);
           return;
         }
         if (job.status === "failed") {

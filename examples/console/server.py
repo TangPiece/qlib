@@ -1934,12 +1934,13 @@ class ConsoleHandler(SimpleHTTPRequestHandler):
                 return
 
             if path == "/api/ep-forward/refresh":
-                # 只读扫描 journal 写出观察 JSON，绝不向 journal 写入
+                # AI: 先追加不可覆盖的新 Forward 日，再重导观察 JSON（不改历史快照）
                 cmd = [
                     sys.executable,
                     str(CONSOLE_DIR / "export_ep_forward_view.py"),
                     f"--journal-root={EP_FORWARD_JOURNAL_ROOT}",
                     f"--out={EP_FORWARD_JSON}",
+                    "--append-forward",
                 ]
                 job = _start_job("ep-forward-refresh", cmd)
                 _json_response(self, 200, {"ok": True, "job": job})

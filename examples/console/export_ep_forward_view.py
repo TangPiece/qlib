@@ -18,6 +18,7 @@ import argparse
 import csv
 import json
 import math
+import sys
 from collections import OrderedDict
 from datetime import datetime
 from pathlib import Path
@@ -46,7 +47,58 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--out", default=str(DEFAULT_OUT))
     p.add_argument("--ops-root", default=str(DEFAULT_OPS_ROOT))
     p.add_argument("--rehearsal-out", default=str(DEFAULT_REHEARSAL_OUT))
+    # AI: 控制台「更新」默认先追加新 Forward 日，再重导观察 JSON
+    p.add_argument(
+        "--append-forward",
+        action="store_true",
+        help="先调用 ep_shadow_forward_run_v1 追加不可覆盖新日，再导出",
+    )
+    p.add_argument("--max-new-days", type=int, default=5, help="追加 Forward 时单次最多新日")
+    p.add_argument(
+        "--forward-after",
+        default="2026-11-26",
+        help="Forward 锚点（该日之后才计 Forward）",
+    )
     return p.parse_args()
+
+
+def append_forward_observations(journal_root: Path, forward_after: str, max_new_days: int) -> Dict[str, Any]:
+    """调用 Forward Runner 仅追加新日快照；不覆盖历史 journal。
+
+    Returns:
+        子进程结果摘要（returncode / stdout_tail 等）。
+    """
+    import subprocess
+
+    examples = FACTOR_LAB.parent  # alphalens/alphalens/examples
+    script = examples / "ep_shadow_forward_run_v1.py"
+    if not script.is_file():
+        raise FileNotFoundError(f"forward runner missing: {script}")
+    cmd = [
+        sys.executable,
+        str(script),
+        "--out_dir",
+        str(journal_root),
+        "--forward_after",
+        str(forward_after),
+        "--max_new_days",
+        str(int(max_new_days)),
+    ]
+    print("append forward:", " ".join(cmd), flush=True)
+    proc = subprocess.run(cmd, capture_output=True, text=True, cwd=str(examples))
+    out_tail = "\n".join((proc.stdout or "").splitlines()[-40:])
+    err_tail = "\n".join((proc.stderr or "").splitlines()[-20:])
+    if out_tail:
+        print(out_tail, flush=True)
+    if err_tail:
+        print(err_tail, flush=True)
+    if proc.returncode != 0:
+        raise RuntimeError(f"forward append failed rc={proc.returncode}")
+    return {
+        "returncode": int(proc.returncode),
+        "stdout_tail": out_tail,
+        "stderr_tail": err_tail,
+    }
 
 
 def _load_json(path: Path) -> Any:
@@ -147,6 +199,17 @@ def _recon_by_capital(recon: List[Dict[str, Any]], capital: float) -> Optional[D
     return None
 
 
+def _is_journal_day_dir(name: str) -> bool:
+    """仅 YYYY-MM-DD 日目录（排除 2026-12-01.__bad_... 等隔离目录）。"""
+    if len(name) != 10 or name[4] != "-" or name[7] != "-":
+        return False
+    try:
+        datetime.strptime(name, "%Y-%m-%d")
+        return True
+    except ValueError:
+        return False
+
+
 def _industry_summary(holdings: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """按持仓权重聚合行业占比。"""
     agg: Dict[str, Dict[str, Any]] = {}
@@ -158,7 +221,10 @@ def _industry_summary(holdings: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
             key,
             {"industry_code": code, "industry_name": name, "weight": 0.0, "n": 0},
         )
-        w = h.get("weight")
+        # 展示持仓优先用实际权重，否则退回目标权重
+        w = h.get("actual_weight_100k")
+        if not _is_finite(w):
+            w = h.get("weight")
         if _is_finite(w):
             slot["weight"] += float(w)
         slot["n"] += 1
@@ -467,6 +533,15 @@ def _attach_period_returns(days: List[Dict[str, Any]]) -> None:
             if asset and entry:
                 targets.append(("hold", row, asset, entry, observe))
                 pairs.append((asset, entry, observe))
+        # 展示持仓（含信号日回退的原持仓）也按观察日补收益率
+        for row in day.get("display_holdings") or []:
+            if not isinstance(row, dict):
+                continue
+            asset = str(row.get("asset") or "")
+            entry = str(row.get("entry_date") or "")
+            if asset and entry:
+                targets.append(("hold", row, asset, entry, observe))
+                pairs.append((asset, entry, observe))
         for row in day.get("exited") or []:
             if not isinstance(row, dict):
                 continue
@@ -490,6 +565,115 @@ def _attach_period_returns(days: List[Dict[str, Any]]) -> None:
 def _attach_exit_returns(days: List[Dict[str, Any]]) -> None:
     """兼容旧调用名：退出 + 持仓一并补收益率。"""
     _attach_period_returns(days)
+
+
+def _lean_book_rows(
+    lean_holdings: List[Dict[str, Any]],
+    *,
+    enrich: Dict[str, Dict[str, Any]],
+    names: Dict[str, str],
+) -> List[Dict[str, Any]]:
+    """把 LEAN 账本持仓行扩成观察页展示行（名称/行业/目标权重来自 enrich）。"""
+    out: List[Dict[str, Any]] = []
+    for i, lh in enumerate(lean_holdings or [], 1):
+        if not isinstance(lh, dict):
+            continue
+        asset = str(lh.get("asset") or "")
+        if not asset:
+            continue
+        base = enrich.get(asset) or {}
+        lots = lh.get("lots")
+        aw = lh.get("weight")
+        # 账本无手数则跳过（未持有）
+        if not (_is_finite(lots) and float(lots) > 0) and not (
+            _is_finite(aw) and abs(float(aw)) > 1e-9
+        ):
+            continue
+        out.append(
+            {
+                "rank": base.get("rank") if base.get("rank") is not None else i,
+                "asset": asset,
+                "name": str(base.get("name") or names.get(asset, "") or ""),
+                "weight": base.get("weight") if _is_finite(base.get("weight")) else aw,
+                "actual_lots": lots,
+                "actual_weight_100k": aw,
+                "ep_raw": base.get("ep_raw"),
+                "industry_code": str(base.get("industry_code") or ""),
+                "industry_name": str(base.get("industry_name") or ""),
+                "mapping_status": str(base.get("mapping_status") or ""),
+                "mapping_note": str(base.get("mapping_note") or ""),
+                "entry_date": str(lh.get("entry_date") or base.get("entry_date") or ""),
+            }
+        )
+    return out
+
+
+def _attach_display_holdings(
+    days: List[Dict[str, Any]],
+    lean_overlay: Dict[str, Any],
+    names: Dict[str, str],
+) -> None:
+    """写入 display_holdings：实际持仓；信号日 LEAN 空仓时回退上一观察日展示持仓。
+
+    - 有账本持仓：以 LEAN book 为准（排除未买入新目标）
+    - 信号日/刚平仓日账本为空：回退上一观察日 display_holdings（原持仓仍可见）
+    - 行业汇总跟 display_holdings 对齐
+    """
+    books_100 = ((lean_overlay or {}).get("books") or {}).get("100k") or {}
+    for i, day in enumerate(days):
+        date = str(day.get("date") or "")
+        enrich = {
+            str(h.get("asset") or ""): h
+            for h in (day.get("holdings") or [])
+            if isinstance(h, dict) and h.get("asset")
+        }
+        b100 = books_100.get(date) or {}
+        display = _lean_book_rows(b100.get("holdings") or [], enrich=enrich, names=names)
+        source = "lean_book" if display else "empty"
+
+        # 信号日或存在目标退出且当日账本空：回退上一观察日实际持仓
+        need_fallback = (not display) and (
+            bool(day.get("is_signal_day")) or bool(day.get("exited"))
+        )
+        if need_fallback and i > 0:
+            prev = days[i - 1]
+            prev_disp = prev.get("display_holdings")
+            if not prev_disp:
+                prev_enrich = {
+                    str(h.get("asset") or ""): h
+                    for h in (prev.get("holdings") or [])
+                    if isinstance(h, dict) and h.get("asset")
+                }
+                prev_book = books_100.get(str(prev.get("date") or "")) or {}
+                prev_disp = _lean_book_rows(
+                    prev_book.get("holdings") or [],
+                    enrich=prev_enrich,
+                    names=names,
+                )
+            if prev_disp:
+                display = [dict(h) for h in prev_disp]
+                source = "prev_book_fallback"
+
+        day["display_holdings"] = display
+        day["display_holdings_source"] = source
+        day["n_display_hold"] = len(display)
+        # 行业汇总跟展示持仓同一集合
+        day["industry_summary"] = _industry_summary(display)
+
+
+def _warn_signal_date_regression(days: List[Dict[str, Any]]) -> None:
+    """若某日 signal_date 早于前一日，打印回退告警（避免 silent 继承旧信号）。"""
+    prev_sig = ""
+    for day in days:
+        sig = str(day.get("signal_date") or "")
+        date = str(day.get("date") or "")
+        if prev_sig and sig and sig < prev_sig:
+            print(
+                f"warn: signal_date regression on {date}: {sig} < prev {prev_sig}",
+                flush=True,
+            )
+        if sig:
+            prev_sig = sig
 
 
 def _attach_actual_weight_100k(
@@ -700,20 +884,49 @@ def export_rehearsal(ops_root: Path, out_path: Path) -> Dict[str, Any]:
 
 
 def export(journal_root: Path, out_path: Path) -> Dict[str, Any]:
-    """扫描 journal 日目录并写出控制台 JSON。不写 journal。"""
+    """扫描 journal 日目录并写出控制台 JSON。不写 journal。
+
+    执行/实际权重/util 优先合并 lean_compat overlay（失败则保留 journal 估算）。
+    """
     if not journal_root.is_dir():
         raise FileNotFoundError(f"journal root missing: {journal_root}")
+
+    # 先跑 LEAN 同语义 overlay（只写 lean_run/，不碰 journal/gate）
+    lean_overlay: Dict[str, Any] = {"ok": False}
+    try:
+        from ep_forward_lean_overlay import merge_lean_into_days, run_forward_lean_overlay
+
+        lean_overlay = run_forward_lean_overlay(journal_root)
+        print(
+            "lean overlay",
+            "ok=" + str(lean_overlay.get("ok")),
+            "events",
+            len(lean_overlay.get("events") or []),
+            flush=True,
+        )
+    except Exception as exc:  # noqa: BLE001 — 观察导出允许降级到 journal 执行
+        print(f"warn: lean overlay skipped ({exc})", flush=True)
+        lean_overlay = {"ok": False, "error": str(exc)}
+
     gate = _load_json(journal_root / "forward_gate.json") or {}
     names = _load_name_map()
     journal_dir = journal_root / "forward_journal"
+    # 只收 YYYY-MM-DD，避免隔离坏快照目录进入观察序列
     day_dirs = sorted(
-        [p for p in journal_dir.iterdir() if p.is_dir()] if journal_dir.is_dir() else []
+        [
+            p
+            for p in (journal_dir.iterdir() if journal_dir.is_dir() else [])
+            if p.is_dir() and _is_journal_day_dir(p.name)
+        ]
     )
     days: List[Dict[str, Any]] = []
     # 跨日 last_entry：仅新进赋 T+1 买入日，避免空字段导致再平衡齐跳
     last_entry: Dict[str, str] = {}
     for ddir in day_dirs:
         meta = _load_json(ddir / "meta.json") or {}
+        # 与 Runner list_existing 对齐：只收 FORWARD_OBSERVATION
+        if str(meta.get("record_class") or "") not in ("", "FORWARD_OBSERVATION"):
+            continue
         signal = _load_json(ddir / "signal.json") or {}
         top = _load_json(ddir / "top10.json") or {}
         holdings_raw = top.get("holdings") if isinstance(top, dict) else None
@@ -765,15 +978,29 @@ def export(journal_root: Path, out_path: Path) -> Dict[str, Any]:
         _enrich_day(day, days[-1] if days else None)
         days.append(day)
 
-    # 退出行 + 持仓行补持有期收益率（买入日→观察日）
-    _attach_exit_returns(days)
+    # lean_compat 覆盖执行 / 实际权重 / util（失败则保留 journal）
+    if lean_overlay.get("ok"):
+        merge_lean_into_days(days, lean_overlay)
 
+    # 展示持仓：实际账本；信号日空仓回退上一日（在补收益率之前写入）
+    _attach_display_holdings(days, lean_overlay if lean_overlay.get("ok") else {}, names)
+
+    # 退出行 + 持仓/展示持仓补持有期收益率（买入日→观察日）
+    _attach_exit_returns(days)
+    _warn_signal_date_regression(days)
+
+    engine = "lean_compat_offline_v1" if lean_overlay.get("ok") else "journal_buy_intent"
     payload = {
         "package": "EP_Shadow_Forward_Run_v1",
         "kind": "ep_forward_observation",
-        "note": "前向观察 / 非净值回测；买入日=T+1 Open；进出为目标预告；只读自 journal",
+        "note": (
+            "前向观察 / 非净值回测；买入日=T+1 Open；进出为目标预告；"
+            f"执行层={engine}；只读 journal"
+        ),
         "generated_at": datetime.now().isoformat(timespec="seconds"),
         "journal_root": str(journal_root),
+        "execution_engine": engine,
+        "lean_run_dir": lean_overlay.get("lean_run_dir") or str(journal_root / "lean_run"),
         "gate": {
             "verdict": gate.get("verdict"),
             "progress": gate.get("progress"),
@@ -796,9 +1023,17 @@ def export(journal_root: Path, out_path: Path) -> Dict[str, Any]:
 
 
 def main() -> None:
-    """入口：写出 Forward 观察 JSON + Ops 演练 JSON。"""
+    """入口：可选追加 Forward 新日，再写出观察 JSON + Ops 演练 JSON。"""
     args = parse_args()
-    payload = export(Path(args.journal_root), Path(args.out))
+    journal_root = Path(args.journal_root)
+    if args.append_forward:
+        # AI: 追加只写新日目录；既有 YYYY-MM-DD 快照保持不可覆盖
+        append_forward_observations(
+            journal_root,
+            forward_after=str(args.forward_after),
+            max_new_days=int(args.max_new_days),
+        )
+    payload = export(journal_root, Path(args.out))
     print(
         "exported forward",
         payload.get("n_days"),

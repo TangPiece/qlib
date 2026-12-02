@@ -60,6 +60,19 @@
     border-color: var(--accent);
   }
   #favBtn:disabled { opacity: 0.45; cursor: not-allowed; }
+  /* 详情页删除：复用 /api/results/delete，危险色对齐卖出 */
+  #deleteBtn {
+    background: rgba(240, 113, 120, 0.12);
+    border: 1px solid rgba(240, 113, 120, 0.45);
+    color: var(--sell);
+    border-radius: 6px;
+    padding: 0.3rem 0.65rem;
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  #deleteBtn:hover { border-color: var(--sell); }
+  #deleteBtn:disabled { opacity: 0.45; cursor: not-allowed; }
   .meta { color: var(--muted); font-size: 0.9rem; }
   .meta strong { color: var(--accent); font-weight: 560; }
   .metrics {
@@ -327,6 +340,7 @@
   <div class="title-row">
     <h1>持仓日度查看</h1>
     <button id="favBtn" type="button" hidden title="收藏到历史列表置顶">☆ 收藏</button>
+    <button id="deleteBtn" type="button" hidden title="删除该导出结果及关联训练数据">删除</button>
   </div>
   <p id="loadStatus" class="meta" style="color:var(--accent)">准备加载…</p>
 <div class="meta">
@@ -521,7 +535,45 @@
       };
     }
 
-    initFavorite(resultFilenameFromDataUrl(dataUrl));
+    /**
+     * 绑定详情页删除：确认后调 /api/results/delete，成功跳回首页。
+     * @param {string|null} filename 导出文件名（*_positions.json / *_positions_view.html）
+     */
+    function initDelete(filename) {
+      const btn = document.getElementById("deleteBtn");
+      if (!btn || !filename) return;
+      btn.hidden = false;
+      const expName = (data && data.exp_name) || filename;
+      btn.onclick = async () => {
+        // 文案与控制台首页 deleteResult 保持一致
+        const ok = window.confirm(
+          `删除「${expName}」？\n\n将删除该导出结果、对应的 MLflow 训练结果，以及历史列表不再引用的 rolling_models 训练数据。此操作不可恢复。`
+        );
+        if (!ok) return;
+        btn.disabled = true;
+        try {
+          const res = await fetch("/api/results/delete", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ filename }),
+          });
+          const body = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(body.error || ("HTTP " + res.status));
+          const n = (body.deleted || []).length;
+          window.alert(`已删除 ${expName}（${n} 项）`);
+          location.href = "/";
+        } catch (err) {
+          const msg = "删除失败: " + (err && err.message ? err.message : err);
+          btn.title = msg;
+          window.alert(msg);
+          btn.disabled = false;
+        }
+      };
+    }
+
+    const resultFilename = resultFilenameFromDataUrl(dataUrl);
+    initFavorite(resultFilename);
+    initDelete(resultFilename);
 
     const fmt = (x, digits=4) => {
       if (x === null || x === undefined || Number.isNaN(x)) return "—";
