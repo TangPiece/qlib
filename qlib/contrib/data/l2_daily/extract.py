@@ -24,6 +24,8 @@ def list_members(seven_z_path: str | Path) -> list[str]:
 def _archive_has_date_prefix(seven_z_path: Path, date: str) -> bool:
     """归档成员是否以 {date}/ 为顶层。"""
     prefix = f"{date}/"
+    # tar -tf 要扫完整包，列出成员前先打日志，避免解压前长时间无输出
+    print(f"  正在查看归档布局 {seven_z_path.name}", flush=True)
     members = list_members(seven_z_path)
     if members:
         return any(m.startswith(prefix) for m in members)

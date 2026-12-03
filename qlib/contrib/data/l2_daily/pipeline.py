@@ -340,6 +340,8 @@ def run_one_day(
     }
 
     codes = list_codes(books_root, trade_date)
+    # 各组 source_version 按标的核对文件，算因子进度出现前会安静一会儿
+    print(f"[{trade_date}] 摘要 source_version，标的 {len(codes)}", flush=True)
     pending: list[str] = []
     versions: dict[str, str] = {}
     for factor_group in selected:

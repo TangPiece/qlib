@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 import math
 from concurrent.futures import ProcessPoolExecutor
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -45,29 +46,78 @@ def _usable_csv(path: Path) -> bool:
         return False
 
 
+class _CodeDirIndex:
+    """一日目录名索引。只读，命中后不再 iterdir。"""
+
+    __slots__ = ("by_lower", "by_num")
+
+    def __init__(self) -> None:
+        # 小写目录名 → 磁盘上的真名。同名大小写重复时保留最后一次，与旧逐条扫描一致。
+        self.by_lower: dict[str, str] = {}
+        # 数字码 → 同码目录真名（含不同市场后缀）。
+        self.by_num: dict[str, tuple[str, ...]] = {}
+
+
+def _day_index_key(day_dir: Path) -> tuple[str, int, int] | None:
+    """缓存键：解析路径 + inode + 目录 mtime。目录被替换或增删子目录后自动失效。"""
+    try:
+        resolved = day_dir.resolve(strict=True)
+        st = resolved.stat()
+    except OSError:
+        return None
+    if not resolved.is_dir():
+        return None
+    return (str(resolved), int(st.st_ino), int(st.st_mtime_ns))
+
+
+@lru_cache(maxsize=4)
+def _load_code_dir_index(path: str, inode: int, mtime_ns: int) -> _CodeDirIndex:
+    """扫一遍日目录。inode / mtime_ns 只参与缓存键，避免跨日串用上一天的目录名。"""
+    del inode, mtime_ns
+    index = _CodeDirIndex()
+    grouped: dict[str, list[str]] = {}
+    try:
+        children = list(Path(path).iterdir())
+    except OSError:
+        return index
+    for child in children:
+        try:
+            if not child.is_dir():
+                continue
+        except OSError:
+            continue
+        name = child.name
+        lowered = name.lower()
+        index.by_lower[lowered] = name
+        num = lowered.split(".")[0]
+        grouped.setdefault(num, []).append(name)
+    index.by_num = {num: tuple(names) for num, names in grouped.items()}
+    return index
+
+
+def _code_dir_index(day_dir: Path) -> _CodeDirIndex | None:
+    """取当日目录索引；目录不存在时返回 None。"""
+    key = _day_index_key(day_dir)
+    if key is None:
+        return None
+    return _load_code_dir_index(*key)
+
+
 def list_code_dir_candidates(day_dir: Path, code: str) -> list[str]:
     """按优先级列出可能目录：查询名精确匹配 → 同数字码兄弟（canonical 市场后缀优先）。
 
     厂商常把沪市 5xxxxx 打成 `.SZ`，宽表却是 canonical `.SH`。同码多目录时
     不能只靠 iterdir 顺序；空壳精确目录也不能挡住后面有数据的兄弟目录。
+    日目录只在索引未命中时扫一遍，避免 source_version 对每只股票重复 iterdir。
     """
-    if not day_dir.is_dir():
+    index = _code_dir_index(Path(day_dir))
+    if index is None:
         return []
     target = str(code).lower()
-    num = str(code).split(".")[0].lower()
+    num = target.split(".")[0]
     preferred_suffix = canonical_symbol(code).split(".")[-1].lower()
-    exact_name: str | None = None
-    siblings: list[str] = []
-    for child in day_dir.iterdir():
-        if not child.is_dir():
-            continue
-        name = child.name
-        lowered = name.lower()
-        child_num = lowered.split(".")[0]
-        if lowered == target:
-            exact_name = name
-        if child_num == num:
-            siblings.append(name)
+    exact_name = index.by_lower.get(target)
+    siblings = index.by_num.get(num, ())
 
     ordered: list[str] = []
     seen: set[str] = set()

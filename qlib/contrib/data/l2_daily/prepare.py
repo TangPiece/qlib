@@ -133,6 +133,8 @@ def ensure_day_csv(trade_date: str, raw_root: Path, *, dry_run: bool = False) ->
     root = Path(raw_root)
     day_dir = root / str(trade_date)
     if day_has_sources(root, trade_date):
+        # 明细已在时不再解压；后面摘要 source_version 仍要扫目录，先打一行避免停在「阶段 B」
+        print(f"[{trade_date}] 已有明细，跳过解压", flush=True)
         return day_dir
     seven_z = root / f"{trade_date}.7z"
     if not seven_z.is_file():
