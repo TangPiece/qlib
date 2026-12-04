@@ -1,0 +1,45 @@
+{
+  "yaml_exists": true,
+  "model_class": "ALSTM",
+  "d_feat": 20,
+  "d_feat_ok": true,
+  "feature_n": 20,
+  "feature_n_ok": true,
+  "label": [
+    "Ref($close, -2) / Ref($close, -1) - 1"
+  ],
+  "label_ok": true,
+  "segments": {
+    "train": [
+      "2008-01-01",
+      "2014-12-31"
+    ],
+    "valid": [
+      "2015-01-01",
+      "2016-12-31"
+    ],
+    "test": [
+      "2017-01-01",
+      "2026-11-11"
+    ]
+  },
+  "topk": 10,
+  "n_drop": 1,
+  "deal_price": "close",
+  "account": 200000,
+  "pred_meta": {
+    "pred_path": "/Users/900game/Desktop/ai/qlib/mlruns/375100760174924813/52cd221f9890451fb8ab427fefac64a6/artifacts/pred.pkl",
+    "raw_n_rows": 721992,
+    "frozen_n_rows": 717492,
+    "raw_date_min": "2017-01-03",
+    "raw_date_max": "2026-12-02",
+    "frozen_date_min": "2017-01-03",
+    "frozen_date_max": "2026-11-11",
+    "cutoff": "2026-11-11",
+    "n_truncated_live_rows": 4500
+  },
+  "forward_untouched": true,
+  "no_retrain": true,
+  "no_param_search": true,
+  "integrity_gate": "PASS"
+}

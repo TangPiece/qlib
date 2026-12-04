@@ -531,6 +531,14 @@ def collect_metrics(recorder) -> Dict[str, Any]:
     return metrics
 
 
+def _compound_return(r: pd.Series) -> float:
+    """复利累计收益：(1+r) 连乘减 1。空序列返回 NaN。"""
+    r = r.dropna()
+    if r.empty:
+        return float("nan")
+    return float((1.0 + r).prod() - 1.0)
+
+
 def annualize(r: pd.Series) -> float:
     """Annualized return using qlib day-freq risk_analysis (mean * 238)."""
     r = r.dropna()
@@ -558,7 +566,9 @@ def collect_yearly_excess(recorder) -> Dict[str, Any]:
     by_year = excess.groupby(excess.index.year).apply(annualize)
     by_year_cost = excess_cost.groupby(excess_cost.index.year).apply(annualize)
     days_by_year = excess.groupby(excess.index.year).size()
+    # 算术累计与 qlib risk_analysis 的 sum 模式一致；复利另存，供页面对照
     cum_cost_by_year = excess_cost.groupby(excess_cost.index.year).sum()
+    cum_cost_compound_by_year = excess_cost.groupby(excess_cost.index.year).apply(_compound_return)
 
     years = sorted(set(by_year.index) | set(by_year_cost.index))
     rows: List[Dict[str, Any]] = []
@@ -566,6 +576,7 @@ def collect_yearly_excess(recorder) -> Dict[str, Any]:
         ann = float(by_year.get(y, float("nan")))
         ann_cost = float(by_year_cost.get(y, float("nan")))
         cum_cost = float(cum_cost_by_year.get(y, float("nan")))
+        cum_compound = float(cum_cost_compound_by_year.get(y, float("nan")))
         n_days = int(days_by_year.get(y, 0))
         rows.append(
             {
@@ -573,6 +584,7 @@ def collect_yearly_excess(recorder) -> Dict[str, Any]:
                 "annualized_without_cost": None if np.isnan(ann) else ann,
                 "annualized_with_cost": None if np.isnan(ann_cost) else ann_cost,
                 "cum_excess_with_cost": None if np.isnan(cum_cost) else cum_cost,
+                "cum_excess_with_cost_compound": None if np.isnan(cum_compound) else cum_compound,
                 "n_days": n_days,
             }
         )

@@ -1,0 +1,73 @@
+{
+  "summary": {
+    "n_signal_dates_2026": 9,
+    "n_unique_names": 78,
+    "top5_stock_cum_share": 0.13333333333333333,
+    "top3_industry_slot_share": 0.37777777777777777,
+    "n_days_2026_ledger": 206,
+    "excess_ann_2026": 0.21491425024318778,
+    "excess_total_2026": 0.1619994531566813
+  },
+  "industry_top": [
+    {
+      "industry_code": "801780",
+      "n_slot": 16
+    },
+    {
+      "industry_code": "801080",
+      "n_slot": 13
+    },
+    {
+      "industry_code": "801050",
+      "n_slot": 5
+    },
+    {
+      "industry_code": "801170",
+      "n_slot": 5
+    },
+    {
+      "industry_code": "801750",
+      "n_slot": 5
+    },
+    {
+      "industry_code": "801770",
+      "n_slot": 5
+    },
+    {
+      "industry_code": "801150",
+      "n_slot": 4
+    },
+    {
+      "industry_code": "801890",
+      "n_slot": 4
+    },
+    {
+      "industry_code": "801790",
+      "n_slot": 3
+    },
+    {
+      "industry_code": "801950",
+      "n_slot": 3
+    },
+    {
+      "industry_code": "801720",
+      "n_slot": 3
+    },
+    {
+      "industry_code": "801740",
+      "n_slot": 3
+    },
+    {
+      "industry_code": "801880",
+      "n_slot": 3
+    },
+    {
+      "industry_code": "801180",
+      "n_slot": 2
+    },
+    {
+      "industry_code": "801110",
+      "n_slot": 2
+    }
+  ]
+}

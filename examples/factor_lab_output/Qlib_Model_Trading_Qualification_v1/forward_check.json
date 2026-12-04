@@ -1,0 +1,76 @@
+{
+  "forward_untouched": true,
+  "changed_files": [],
+  "before": {
+    "root": "/Users/900game/Desktop/ai/alphalens/alphalens/examples/factor_lab_output/EP_Shadow_Forward_Run_v1",
+    "files": {
+      "forward_gate.json": {
+        "exists": true,
+        "mtime": 1796305703.601942,
+        "sha256": "997fd7330856793a4505d8addbc10116765fcefcf6aab4a65cd1ac632d4af2f7",
+        "size": 618
+      },
+      "REPORT.md": {
+        "exists": true,
+        "mtime": 1796305703.6021554,
+        "sha256": "e46d19f5affd19772cabdfe8ee563c08b163ae1119ad0746ca91c36afcc39b81",
+        "size": 838
+      },
+      "forward_signal_log.csv": {
+        "exists": true,
+        "mtime": 1796305703.5909784,
+        "sha256": "fcd69b063be1faf4fc782268c59c387d7fdced9353b2cacf349c0681580ab0a6",
+        "size": 292
+      },
+      "forward_execution_log.csv": {
+        "exists": true,
+        "mtime": 1796305703.59193,
+        "sha256": "7f627014d43fe092e948479cf41cb4c15c49c9928bb4a624ef8d11e2fd00d526",
+        "size": 557
+      },
+      "forward_reconciliation.csv": {
+        "exists": true,
+        "mtime": 1796305703.59982,
+        "sha256": "40c62afcc3428514360b37aa0088cc29e679db397d5587c18a60def6a973a99b",
+        "size": 443
+      }
+    },
+    "status": "OK"
+  },
+  "after": {
+    "root": "/Users/900game/Desktop/ai/alphalens/alphalens/examples/factor_lab_output/EP_Shadow_Forward_Run_v1",
+    "files": {
+      "forward_gate.json": {
+        "exists": true,
+        "mtime": 1796305703.601942,
+        "sha256": "997fd7330856793a4505d8addbc10116765fcefcf6aab4a65cd1ac632d4af2f7",
+        "size": 618
+      },
+      "REPORT.md": {
+        "exists": true,
+        "mtime": 1796305703.6021554,
+        "sha256": "e46d19f5affd19772cabdfe8ee563c08b163ae1119ad0746ca91c36afcc39b81",
+        "size": 838
+      },
+      "forward_signal_log.csv": {
+        "exists": true,
+        "mtime": 1796305703.5909784,
+        "sha256": "fcd69b063be1faf4fc782268c59c387d7fdced9353b2cacf349c0681580ab0a6",
+        "size": 292
+      },
+      "forward_execution_log.csv": {
+        "exists": true,
+        "mtime": 1796305703.59193,
+        "sha256": "7f627014d43fe092e948479cf41cb4c15c49c9928bb4a624ef8d11e2fd00d526",
+        "size": 557
+      },
+      "forward_reconciliation.csv": {
+        "exists": true,
+        "mtime": 1796305703.59982,
+        "sha256": "40c62afcc3428514360b37aa0088cc29e679db397d5587c18a60def6a973a99b",
+        "size": 443
+      }
+    },
+    "status": "OK"
+  }
+}

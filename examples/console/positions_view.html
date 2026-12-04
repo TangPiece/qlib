@@ -96,6 +96,23 @@
     font-size: 0.88rem;
   }
   details.more-metrics summary { cursor: pointer; color: var(--accent); }
+  /* 展开后右上角复制工具条，气质对齐 #favBtn */
+  .more-metrics-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    margin: 0.45rem 0 0.35rem;
+  }
+  #copyMoreMetricsBtn {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 6px;
+    padding: 0.25rem 0.6rem;
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  #copyMoreMetricsBtn:hover { border-color: var(--accent); color: var(--accent); }
   details.more-metrics pre {
     background: var(--panel);
     border: 1px solid var(--border);
@@ -208,6 +225,12 @@
     font-size: 0.95rem;
     font-weight: 600;
     color: var(--text);
+  }
+  /* 分年数字沿用 qlib 算术口径，这里说明以免当成复利 */
+  .yearly-note {
+    margin: 0 0 0.5rem;
+    color: var(--muted);
+    font-size: 0.8rem;
   }
   .warn {
     background: rgba(230, 180, 80, 0.12);
@@ -353,19 +376,24 @@
 <div class="metrics" id="metricsRow"></div>
 <details class="more-metrics">
   <summary>更多组合 / 成交指标</summary>
+  <div class="more-metrics-toolbar">
+    <button id="copyMoreMetricsBtn" type="button" title="复制下方 JSON">复制</button>
+  </div>
   <pre id="moreMetrics"></pre>
 </details>
 <section class="yearly-wrap" id="yearlySection" hidden>
   <h2>分年度超额</h2>
+  <p class="yearly-note">年化是日均超额 × 238，不满一年也会外推成全年。累计超额·算术是当年每日超额相加，不是复利。</p>
   <div class="warn" id="yearlyWarn" hidden></div>
   <div class="yearly-table-wrap">
     <table>
       <thead>
         <tr>
           <th>年份</th>
-          <th>年化超额(无成本)</th>
-          <th>年化超额(含成本)</th>
-          <th>累计超额(含成本)</th>
+          <th title="日均超额 × 238，不满一年同样外推">年化超额(无成本)</th>
+          <th title="含成本日均超额 × 238，不满一年同样外推">年化超额(含成本)</th>
+          <th title="当年每日超额相加，不是复利">累计超额·算术(含成本)</th>
+          <th id="yearlyCompoundCol" hidden title="(1+日超额)连乘减 1，含成本">累计超额·复利(含成本)</th>
           <th>交易日数</th>
         </tr>
       </thead>
@@ -417,7 +445,7 @@
   <div class="status" id="livePredictStatus" hidden></div>
 </section>
 <section class="industry-wrap" id="industrySection" hidden>
-  <h2>行业占比（申万一级 · 持仓权重）</h2>
+  <h2>行业占比（申万一级 · 占账户权重，不含现金）</h2>
   <div class="industry-table-wrap">
     <table>
       <thead>
@@ -595,7 +623,7 @@
         (showIndustry ? '<th>行业</th>' : '') +
         (showBuyDate ? '<th>买入日</th>' : '') +
         '<th>权重</th><th>数量</th><th>复权价</th><th>现价</th>' +
-        (showReturn ? '<th>收益率</th>' : '') +
+        (showReturn ? '<th title="卖出日复权价相对买入日持仓价，不含手续费">收益率</th>' : '') +
         (showAction ? '<th>标记</th>' : '') + '</tr>';
       const body = items.map(it => {
         const pill = showAction
@@ -728,22 +756,22 @@
       const m = data.metrics || {};
       const ewc = (m.port && m.port.excess_with_cost) || {};
       const cards = [
-        ["IC", fmtNum(m.IC, 4)],
-        ["ICIR", fmtNum(m.ICIR, 4)],
-        ["Rank IC", fmtNum(m["Rank IC"], 4)],
-        ["Rank ICIR", fmtNum(m["Rank ICIR"], 4)],
-        ["超额年化(含成本)", fmtPct(ewc.annualized_return)],
-        ["IR(含成本)", fmtNum(ewc.information_ratio, 4)],
-        ["最大回撤(含成本)", fmtPct(ewc.max_drawdown)],
+        ["IC", fmtNum(m.IC, 4), ""],
+        ["ICIR", fmtNum(m.ICIR, 4), ""],
+        ["Rank IC", fmtNum(m["Rank IC"], 4), ""],
+        ["Rank ICIR", fmtNum(m["Rank ICIR"], 4), ""],
+        ["超额年化(含成本)", fmtPct(ewc.annualized_return), "qlib 口径：日均超额 × 238"],
+        ["IR(含成本)", fmtNum(ewc.information_ratio, 4), ""],
+        ["最大回撤(含成本)", fmtPct(ewc.max_drawdown), "超额日收益累加曲线的回撤，与 port_analysis 相同"],
       ];
-      document.getElementById("metricsRow").innerHTML = cards.map(([label, value]) =>
-        '<div class="metric"><div class="label">' + label + '</div><div class="value">' + value + '</div></div>'
+      document.getElementById("metricsRow").innerHTML = cards.map(([label, value, title]) =>
+        '<div class="metric"' + (title ? ' title="' + title + '"' : '') + '><div class="label">' + label + '</div><div class="value">' + value + '</div></div>'
       ).join("");
-      document.getElementById("moreMetrics").textContent = JSON.stringify({
-        port: m.port || {},
-        indicators: m.indicators || {},
-        yearly_excess: data.yearly_excess || {}
-      }, null, 2);
+      document.getElementById("moreMetrics").textContent = JSON.stringify(
+        metricsForCopy(m, data.yearly_excess),
+        null,
+        2
+      );
     }
 
     function renderYearly() {
@@ -763,25 +791,64 @@
         warnEl.hidden = true;
         warnEl.textContent = "";
       }
+      // 旧导出没有复利字段时不占一列
+      const showCompound = rows.some((r) => r.cum_excess_with_cost_compound != null);
+      const compoundCol = document.getElementById("yearlyCompoundCol");
+      if (compoundCol) compoundCol.hidden = !showCompound;
       document.getElementById("yearlyBody").innerHTML = rows.map(r => {
         const a0 = r.annualized_without_cost;
         const a1 = r.annualized_with_cost;
         const c = r.cum_excess_with_cost;
+        const cc = r.cum_excess_with_cost_compound;
         return "<tr>" +
           "<td>" + r.year + "</td>" +
           '<td class="' + pctClass(a0) + '">' + fmtPct(a0) + "</td>" +
           '<td class="' + pctClass(a1) + '">' + fmtPct(a1) + "</td>" +
           '<td class="' + pctClass(c) + '">' + fmtPct(c) + "</td>" +
+          (showCompound ? '<td class="' + pctClass(cc) + '">' + fmtPct(cc) + "</td>" : "") +
           "<td>" + (r.n_days == null ? "—" : r.n_days) + "</td>" +
           "</tr>";
       }).join("");
     }
 
+    /**
+     * 复制用的更多指标。标准 qlib 工件没有 benchmark 时丢掉空对象，避免看起来像缺数。
+     * @param {object} m data.metrics
+     * @param {object} yearly data.yearly_excess
+     * @returns {{port: object, indicators: object, yearly_excess: object}}
+     */
+    function metricsForCopy(m, yearly) {
+      const port = Object.assign({}, (m && m.port) || {});
+      const bench = port.benchmark;
+      if (bench && typeof bench === "object" && !Object.keys(bench).length) {
+        delete port.benchmark;
+      }
+      return {
+        port: port,
+        indicators: (m && m.indicators) || {},
+        yearly_excess: yearly || {},
+      };
+    }
+
+    /** 页眉账户区间：取已有总资产的首日和末日，账本补价之后再调用。 */
+    function refreshAccountSummary() {
+      const days = data.days || [];
+      const hasAv = (d) => d && d.account_value != null && !Number.isNaN(Number(d.account_value));
+      const first = days.find(hasAv);
+      let last = null;
+      for (let i = days.length - 1; i >= 0; i--) {
+        if (hasAv(days[i])) { last = days[i]; break; }
+      }
+      if (first) data.first_account_value = first.account_value;
+      if (last) data.last_account_value = last.account_value;
+      document.getElementById("avSummary").textContent =
+        fmt(data.first_account_value, 2) + " → " + fmt(data.last_account_value, 2);
+    }
+
+    refreshAccountSummary();
     document.getElementById("expName").textContent = data.exp_name;
     document.getElementById("recId").textContent = data.recorder_id;
     document.getElementById("range").textContent = data.start + " → " + data.end;
-    document.getElementById("avSummary").textContent =
-      fmt(data.first_account_value, 2) + " → " + fmt(data.last_account_value, 2);
 
     /**
      * 按日期重排 data.days，并重建日期下拉。
@@ -813,6 +880,46 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "ArrowLeft") document.getElementById("prevBtn").click();
       if (e.key === "ArrowRight") document.getElementById("nextBtn").click();
+    });
+
+    /**
+     * 将「更多组合 / 成交指标」JSON 写入剪贴板；按钮文案短暂反馈。
+     * @param {HTMLButtonElement} btn 复制按钮
+     * @param {string} label 反馈文案（如「已复制」/「无内容」/「复制失败」）
+     */
+    function flashCopyBtn(btn, label) {
+      btn.textContent = label;
+      window.setTimeout(() => { btn.textContent = "复制"; }, 1500);
+    }
+
+    /** 复制 #moreMetrics 全文，优先 Clipboard API，失败则降级 execCommand。 */
+    document.getElementById("copyMoreMetricsBtn").addEventListener("click", async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const btn = document.getElementById("copyMoreMetricsBtn");
+      const text = (document.getElementById("moreMetrics").textContent || "").trim();
+      if (!text) {
+        flashCopyBtn(btn, "无内容");
+        return;
+      }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.left = "-9999px";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+        }
+        flashCopyBtn(btn, "已复制");
+      } catch (err) {
+        flashCopyBtn(btn, "复制失败");
+      }
     });
 
     function liveSignalUrl() {
@@ -1180,6 +1287,8 @@
         );
       }
       liveDays.forEach((day) => applyLiveDayMarks(day, quotes));
+      // 补价后末日总资产才有数；当前日的重绘由调用方 render / gotoDate 负责
+      refreshAccountSummary();
     }
 
     /** 读取 live_book；文件不存在时返回 null */

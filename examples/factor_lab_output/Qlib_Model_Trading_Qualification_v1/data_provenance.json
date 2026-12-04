@@ -1,0 +1,38 @@
+{
+  "package": "Qlib_Model_Trading_Qualification_v1",
+  "experiment": "ALSTM_alpha158_20w_10n1_20261123",
+  "exp_id": "375100760174924813",
+  "run_id": "52cd221f9890451fb8ab427fefac64a6",
+  "yaml": "/Users/900game/Desktop/ai/qlib/examples/benchmarks/ALSTM/workflow_config_alstm_Alpha158_20w_10n1.yaml",
+  "pred_path": "/Users/900game/Desktop/ai/qlib/mlruns/375100760174924813/52cd221f9890451fb8ab427fefac64a6/artifacts/pred.pkl",
+  "pred_cutoff": "2026-11-11",
+  "gate_end": "2026-11-11",
+  "data_end_calendar": "2026-12-02",
+  "is": [
+    "2017-01-03",
+    "2022-12-30"
+  ],
+  "oos": [
+    "2023-01-03",
+    "2026-11-11"
+  ],
+  "protocol": "COST_V1",
+  "capitals": [
+    100000.0,
+    200000.0
+  ],
+  "pred_meta": {
+    "pred_path": "/Users/900game/Desktop/ai/qlib/mlruns/375100760174924813/52cd221f9890451fb8ab427fefac64a6/artifacts/pred.pkl",
+    "raw_n_rows": 721992,
+    "frozen_n_rows": 717492,
+    "raw_date_min": "2017-01-03",
+    "raw_date_max": "2026-12-02",
+    "frozen_date_min": "2017-01-03",
+    "frozen_date_max": "2026-11-11",
+    "cutoff": "2026-11-11",
+    "n_truncated_live_rows": 4500
+  },
+  "n_instruments_aligned": 607,
+  "paper": false,
+  "live": false
+}

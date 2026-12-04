@@ -1,0 +1,13 @@
+{
+  "package": "Qlib_Model_Trading_Qualification_v1",
+  "experiment": "ALSTM_alpha158_20w_10n1_20261123",
+  "run_id": "52cd221f9890451fb8ab427fefac64a6",
+  "topk": 10,
+  "rebalance_days": 21,
+  "horizon": 21,
+  "pred_cutoff": "2026-11-11",
+  "protocol": "COST_V1",
+  "n_is_events": 70,
+  "n_oos_events": 44,
+  "data_end": "2026-11-11"
+}
