@@ -301,6 +301,32 @@
   }
   #applyBookBtn:hover { border-color: var(--accent); }
   #applyBookBtn:disabled { opacity: 0.45; }
+  /* 冻结验证：只发起任务并跳到独立报告页，不在持仓页展开正文 */
+  #verifyBtn {
+    background: rgba(89, 194, 255, 0.12);
+    border-color: rgba(89, 194, 255, 0.45);
+    color: var(--hold);
+  }
+  #verifyBtn:hover { border-color: var(--hold); }
+  #verifyBtn:disabled { opacity: 0.45; }
+  #verifyReportBtn {
+    background: var(--panel);
+    border-color: var(--border);
+    color: var(--muted);
+  }
+  #verifyReportBtn:hover { border-color: var(--hold); color: var(--hold); }
+  .verify-status {
+    margin: 0 1.5rem 0.85rem;
+    padding: 0.55rem 0.9rem;
+    background: rgba(89, 194, 255, 0.08);
+    border: 1px solid rgba(89, 194, 255, 0.35);
+    border-radius: 8px;
+    color: var(--hold);
+    font-size: 0.84rem;
+    white-space: pre-wrap;
+    max-height: 8rem;
+    overflow: auto;
+  }
   .live-signal {
     margin: 0 1.5rem 0.85rem;
     background: var(--panel);
@@ -362,6 +388,8 @@
 <header>
   <div class="title-row">
     <h1>持仓日度查看</h1>
+    <button id="verifyBtn" type="button" disabled title="只读冻结产物并打开验证报告，不重训、不改 Forward">验证</button>
+    <button id="verifyReportBtn" type="button" hidden>查看报告</button>
     <button id="favBtn" type="button" hidden title="收藏到历史列表置顶">☆ 收藏</button>
     <button id="deleteBtn" type="button" hidden title="删除该导出结果及关联训练数据">删除</button>
   </div>
@@ -416,6 +444,7 @@
     <span>卖出 <b id="nSell"></b></span>
   </div>
 </div>
+<p id="verifyStatus" class="verify-status" hidden></p>
 <p class="timing-note" id="timingNote">
   <span id="timingLead">当前选择日为<strong>回测成交日</strong>（按当日 close 撮合）；策略信号来自<strong>上一交易日</strong>（<code id="signalDateLabel">—</code>）。日频包通常要等成交日收盘后才有，缺当日行情时本页可能显示 0 买卖（仓位结转），那是复盘缺数，不是「当日无信号」。</span>
   实盘应在信号日收盘后定名单、在下一交易日执行；不要等本页复盘出来再去补做已过去的成交日。
@@ -1398,6 +1427,87 @@
         predBtn.disabled = !predOk;
         predBtn.title = predTitle;
       }
+      const verifyBtn = document.getElementById("verifyBtn");
+      if (verifyBtn) {
+        verifyBtn.disabled = !!jobBusy || !(data && data.exp_name);
+        verifyBtn.title = jobBusy
+          ? "任务进行中…"
+          : "只读冻结产物并打开验证报告，不重训、不改 Forward";
+      }
+    }
+
+    /** 验证报告页地址。data 查询参数指向 report.json。 */
+    function verificationPage(exp, rid) {
+      const safe = String(exp || "").replace(/\//g, "_");
+      const dataPath = "/data/verifications/" + safe + "/" + rid + "/report.json";
+      return "/verification_view.html?data=" + encodeURIComponent(dataPath);
+    }
+
+    /** 已有报告时只显示入口，不自动重跑。 */
+    async function refreshVerifyLink() {
+      const btn = document.getElementById("verifyReportBtn");
+      if (!btn || !data || !data.exp_name || !data.recorder_id) return;
+      const page = verificationPage(data.exp_name, data.recorder_id);
+      const dataPath = "/data/verifications/" + String(data.exp_name).replace(/\//g, "_") + "/" + data.recorder_id + "/report.json";
+      try {
+        const res = await fetch(dataPath, { method: "GET" });
+        if (!res.ok) {
+          btn.hidden = true;
+          return;
+        }
+        btn.hidden = false;
+        btn.onclick = () => { location.href = page; };
+      } catch (_) {
+        btn.hidden = true;
+      }
+    }
+
+    /** 验证任务的状态只写在持仓页的提示条上，完成后跳到独立报告页。 */
+    function setVerifyBusy(busy, msg) {
+      jobBusy = !!busy;
+      refreshApplyBookBtn();
+      const st = document.getElementById("verifyStatus");
+      if (!st) return;
+      if (msg) {
+        st.hidden = false;
+        st.textContent = msg;
+      } else if (!busy) {
+        st.hidden = true;
+        st.textContent = "";
+      }
+    }
+
+    function pollVerifyJob(jobId, reportPage) {
+      if (jobPoll) clearInterval(jobPoll);
+      jobPoll = setInterval(async () => {
+        try {
+          const res = await fetch("/api/jobs/" + encodeURIComponent(jobId));
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const job = await res.json();
+          const tail = (job.log || "").split("\n").slice(-6).join("\n");
+          setVerifyBusy(true, "验证进行中\n" + tail);
+          if (job.status === "finished" || job.status === "failed") {
+            clearInterval(jobPoll);
+            jobPoll = null;
+            if (job.status === "failed") {
+              setVerifyBusy(false, "验证失败: " + (job.error || "unknown") + "\n" + tail);
+              return;
+            }
+            let page = reportPage;
+            if (!page) {
+              const safe = String(data.exp_name).replace(/\//g, "_");
+              const pointer = await fetch("/data/verifications/" + safe + "/latest.json");
+              if (!pointer.ok) throw new Error("报告指针未生成");
+              page = (await pointer.json()).page;
+            }
+            location.href = page;
+          }
+        } catch (err) {
+          clearInterval(jobPoll);
+          jobPoll = null;
+          setVerifyBusy(false, "验证失败: " + (err && err.message ? err.message : err));
+        }
+      }, 2000);
     }
 
     function showLiveSignal(sig) {
@@ -1546,6 +1656,30 @@
       }
     };
 
+    document.getElementById("verifyBtn").onclick = async () => {
+      const exp = data.exp_name;
+      if (!exp) {
+        setVerifyBusy(false, "当前 JSON 缺少 exp_name，无法验证");
+        return;
+      }
+      setVerifyBusy(true, "正在启动验证…");
+      try {
+        const res = await fetch("/api/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            exp_name: exp,
+            recorder_id: data.recorder_id || undefined,
+          }),
+        });
+        const body = await res.json();
+        if (!res.ok) throw new Error(body.error || ("HTTP " + res.status));
+        pollVerifyJob(body.job.id, body.report_page || "");
+      } catch (err) {
+        setVerifyBusy(false, "启动失败: " + (err && err.message ? err.message : err));
+      }
+    };
+
     document.getElementById("applyBookBtn").onclick = async () => {
       const exp = data.exp_name;
       if (!exp) {
@@ -1578,6 +1712,7 @@
     idx = defaultIndex();
     render();
     loadCalendarLatest();
+    refreshVerifyLink();
   }
 
   if (document.readyState === "loading") {

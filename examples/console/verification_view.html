@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>冻结验证报告</title>
+<style>
+  :root {
+    --bg: #0f1419;
+    --panel: #1a222c;
+    --text: #e7ecf1;
+    --muted: #8b98a5;
+    --border: #2c3640;
+    --buy: #3dd68c;
+    --sell: #f07178;
+    --hold: #59c2ff;
+    --accent: #e6b450;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header, main { padding: 1.25rem 1.5rem; }
+  header { border-bottom: 1px solid var(--border); }
+  h1 { margin: 0 0 0.4rem; font-size: 1.35rem; font-weight: 600; }
+  h2 { margin: 0 0 0.6rem; font-size: 1.05rem; }
+  h3 { margin: 1rem 0 0.4rem; font-size: 0.92rem; color: var(--accent); }
+  a { color: var(--hold); }
+  .meta { color: var(--muted); font-size: 0.9rem; }
+  .banner {
+    margin-top: 0.8rem;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid rgba(230, 180, 80, 0.45);
+    background: rgba(230, 180, 80, 0.08);
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .banner strong { color: var(--accent); font-weight: 560; }
+  nav.toc { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.8rem; }
+  nav.toc a {
+    color: var(--muted);
+    text-decoration: none;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 0.15rem 0.65rem;
+    font-size: 0.8rem;
+  }
+  nav.toc a:hover { border-color: var(--hold); color: var(--hold); }
+  section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.9rem 1rem 1rem;
+    margin-bottom: 1rem;
+  }
+  section.portana { border-color: rgba(230, 180, 80, 0.55); }
+  .note { color: var(--muted); font-size: 0.84rem; margin: 0.35rem 0 0.6rem; }
+  .status {
+    display: inline-block;
+    border-radius: 999px;
+    padding: 0.05rem 0.55rem;
+    border: 1px solid var(--border);
+    font-size: 0.78rem;
+  }
+  .status.ok { color: var(--buy); border-color: rgba(61, 214, 140, 0.5); }
+  .status.bad { color: var(--accent); border-color: rgba(230, 180, 80, 0.55); }
+  .status.na { color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.84rem; font-variant-numeric: tabular-nums; }
+  th, td { padding: 0.35rem 0.55rem; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+  th { color: var(--muted); font-weight: 560; }
+  .scroll { overflow: auto; max-height: 28rem; }
+  .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.5rem; }
+  .kv div { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 0.45rem 0.6rem; }
+  .kv .label { color: var(--muted); font-size: 0.75rem; }
+  .kv .value { font-weight: 600; margin-top: 0.1rem; }
+  code { color: var(--accent); font-size: 0.84rem; }
+  /* 等级文字和颜色一起出现，避免只靠颜色区分 */
+  .sev {
+    display: inline-block;
+    border-radius: 999px;
+    padding: 0.05rem 0.5rem;
+    border: 1px solid var(--border);
+    font-size: 0.78rem;
+  }
+  .sev.ERROR { color: var(--sell); border-color: rgba(240, 113, 120, 0.65); }
+  .sev.WARNING { color: var(--accent); border-color: rgba(230, 180, 80, 0.75); }
+  .sev.INFO { color: #e6d35a; border-color: rgba(230, 211, 90, 0.55); }
+  .sev.PASS { color: var(--buy); border-color: rgba(61, 214, 140, 0.55); }
+  details.flag summary { cursor: pointer; color: var(--hold); }
+  .anomaly-note { color: var(--muted); font-size: 0.84rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>冻结验证报告</h1>
+  <p id="loadStatus" class="meta">准备加载…</p>
+</header>
+<main id="main" hidden></main>
+<script>
+(function () {
+  /** 文本进 HTML 前转义，避免实验名里的字符被当成标签。 */
+  function esc(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function (ch) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch];
+    });
+  }
+  function fmt(value, digits) {
+    if (value == null || value === "" || Number.isNaN(Number(value))) return "—";
+    return Number(value).toFixed(digits == null ? 4 : digits);
+  }
+  function fmtPct(value, digits) {
+    if (value == null || value === "" || Number.isNaN(Number(value))) return "—";
+    return (Number(value) * 100).toFixed(digits == null ? 2 : digits) + "%";
+  }
+  function fmtSize(bytes) {
+    const n = Number(bytes || 0);
+    if (n < 1024) return n + " B";
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+    return (n / 1024 / 1024).toFixed(1) + " MB";
+  }
+  /** 异常等级：颜色旁边始终有 ERROR / WARNING / INFO / PASS 文字。 */
+  function sev(level) {
+    const text = level || "—";
+    const cls = ["ERROR", "WARNING", "INFO", "PASS"].indexOf(text) >= 0 ? text : "";
+    return '<span class="sev ' + cls + '">' + esc(text) + "</span>";
+  }
+  function flagLabels(marks) {
+    if (!marks || !marks.length) return "—";
+    return marks.map(function (item) {
+      return sev(item.severity) + " " + esc(item.code);
+    }).join("<br>");
+  }
+  function observedText(value) {
+    if (value == null || value === "") return "—";
+    if (typeof value === "number") return fmt(value, 4);
+    if (typeof value === "object") return esc(JSON.stringify(value));
+    return esc(value);
+  }
+  function renderAnomaly(report) {
+    const anomaly = report.anomaly;
+    if (!anomaly) return "";
+    const counts = anomaly.counts || {};
+    const order = [
+      ["data", "原始数据"],
+      ["value", "预测与标签"],
+      ["performance", "模型表现"],
+      ["holdings", "持仓"],
+      ["split", "切分口径"],
+    ];
+    let html = "<p>检测状态 " + esc(anomaly.status) + " · 非通过标记 " + esc(anomaly.n_flags) + " · 源文件未改 " + (anomaly.source_unchanged ? "是" : "否") + "</p>";
+    html += note(anomaly.note || "");
+    html += '<div class="kv">' + order.map(function (pair) {
+      const block = counts[pair[0]] || {};
+      return '<div><div class="label">' + esc(pair[1]) + '</div><div class="value">' +
+        "E " + esc(block.ERROR || 0) + " · W " + esc(block.WARNING || 0) + " · I " + esc(block.INFO || 0) +
+        "</div></div>";
+    }).join("") + "</div>";
+    const split = anomaly.split_compare || {};
+    const slices = [
+      ["Qlib Test", split.qlib_test],
+      ["研究 OOS 2023—2026", split.research_oos],
+      ["去掉最新自然年", split.exclude_latest_year],
+      ["全样本", split.full_sample],
+    ];
+    html += "<h3>切分口径</h3>";
+    html += note("Qlib Test 来自训练配置。研究 OOS 固定为 2023-01-01 至 2026-12-31。两者数值相同只说明样本落在 Test 里，不是同一个研究口径。");
+    html += table(
+      ["口径", "实际起", "实际止", "天数", "IC", "Rank IC"],
+      slices.map(function (pair) {
+        const block = pair[1] || {};
+        return [
+          esc(pair[0]),
+          esc(block.actual_start || block.start || "—"),
+          esc(block.actual_end || block.end || "—"),
+          esc(block.n_days == null ? "—" : block.n_days),
+          fmt(block.ic_mean),
+          fmt(block.rank_ic_mean),
+        ];
+      })
+    );
+    const recon = anomaly.reconciliation || {};
+    if (recon.pred_total != null) {
+      html += "<h3>行数对账</h3>";
+      html += note(recon.formula_pred || "");
+      html += "<p class=\"anomaly-note\">pred " + esc(recon.pred_total) + " = " + esc(recon.matched_valid) + " + " + esc(recon.matched_label_nan) + " + " + esc(recon.pred_only) + " + " + esc(recon.other) + "（闭合 " + esc(recon.pred_balanced) + "）</p>";
+      html += "<p class=\"anomaly-note\">label " + esc(recon.label_total) + " = " + esc(recon.matched_valid) + " + " + esc(recon.matched_label_nan) + " + " + esc(recon.label_only) + " + " + esc(recon.other) + "（闭合 " + esc(recon.label_balanced) + "）</p>";
+    }
+    html += "<h3>异常登记</h3>";
+    html += note("点开编号可看规则和少量样例。完整极端值在 anomaly/cross_sectional_outliers.parquet，不在这张表里逐行展开。");
+    html += table(
+      ["编号", "等级", "类型", "日期", "股票", "字段", "观测值", "参考值", "说明"],
+      (anomaly.flags || []).map(function (row) {
+        const examples = row.examples || [];
+        const exampleTable = examples.length
+          ? table(
+              ["日期", "股票", "字段", "值", "Robust Z"],
+              examples.map(function (item) {
+                return [esc(item.date || "—"), esc(item.instrument || "—"), esc(item.field || "—"), observedText(item.value), fmt(item.robust_z, 2)];
+              })
+            )
+          : "";
+        const detail = '<details class="flag"><summary>' + esc(row.flag_id) + "</summary><p class=\"anomaly-note\">" +
+          esc(row.rule || "") + "</p>" + exampleTable + "</details>";
+        return [
+          detail,
+          sev(row.severity),
+          esc(row.flag_code),
+          esc(row.date || "—"),
+          esc(row.instrument || "—"),
+          esc(row.field || "—"),
+          observedText(row.observed_value),
+          observedText(row.reference_value),
+          esc(row.explanation || ""),
+        ];
+      })
+    );
+    return section("anomaly", "异常数据", "", html);
+  }
+  function chip(status) {
+    const text = status || "—";
+    let cls = "na";
+    if (text === "已计算" || text === "验证完成" || text === "可读") cls = "ok";
+    if (text === "缺失" || text === "验证不完整" || text === "未执行") cls = "bad";
+    return '<span class="status ' + cls + '">' + esc(text) + "</span>";
+  }
+  function table(headers, rows) {
+    const head = "<tr>" + headers.map(function (h) { return "<th>" + esc(h) + "</th>"; }).join("") + "</tr>";
+    const body = rows.map(function (row) {
+      return "<tr>" + row.map(function (cell) { return "<td>" + cell + "</td>"; }).join("") + "</tr>";
+    }).join("");
+    return '<div class="scroll"><table><thead>' + head + "</thead><tbody>" + body + "</tbody></table></div>";
+  }
+  function section(id, title, extraClass, inner) {
+    return '<section id="' + id + '" class="' + (extraClass || "") + '"><h2>' + esc(title) + "</h2>" + inner + "</section>";
+  }
+  function note(text) {
+    return '<p class="note">' + esc(text || "") + "</p>";
+  }
+
+  function render(report) {
+    const align = report.alignment || {};
+    const segments = report.segments || {};
+    const prediction = report.prediction || {};
+    const ranking = report.ranking || {};
+    const longShort = report.long_short || {};
+    const saved = report.saved_compare || {};
+    const savedLs = report.saved_long_short || {};
+    const portana = report.portana || {};
+    const holdings = report.holdings || {};
+    const forward = report.forward || {};
+    const mdUrl = (new URLSearchParams(location.search).get("data") || "").replace(/report\.json$/, "REPORT.md");
+
+    const kv = [
+      ["预测行数", align.pred_rows],
+      ["标签行数", align.label_rows],
+      ["重叠行数", align.overlap_rows],
+      ["只在预测", align.pred_only_rows],
+      ["只在标签", align.label_only_rows],
+      ["预测重复索引", align.duplicate_pred_index],
+      ["标签重复索引", align.duplicate_label_index],
+      ["score NaN", fmtPct(align.score_nan_ratio, 2)],
+      ["label NaN", fmtPct(align.label_nan_ratio, 2)],
+      ["日期", (align.date_min || "—") + " ~ " + (align.date_max || "—")],
+      ["日期数", align.n_dates],
+      ["股票数", align.n_instruments],
+      ["官方 OOS", segments.official_oos || "不可验证"],
+    ];
+
+    let html = "";
+    html += '<p class="meta">实验 <strong>' + esc(report.exp_name) + "</strong> · recorder <code>" + esc(report.recorder_id) + "</code> · " + esc(report.generated_at) + " · " + chip(report.status) + "</p>";
+    html += '<p class="meta"><a href="' + esc(report.positions_view_url || "/positions_view.html") + '">返回持仓页</a>';
+    if (mdUrl) html += ' · <a href="' + esc(mdUrl) + '">REPORT.md</a>';
+    html += "</p>";
+    html += '<div class="banner"><strong>Paper=NO，Live=NO。</strong> 未重训，未重新预测。Forward 未被本任务修改：' + (forward.untouched ? "是" : "否") + "。" + esc(report.portana_note || "") + "<br>" + esc(report.status_reason || "") + "<br>预测冻结副本：" + esc(report.pred_frozen || "—") + "</div>";
+    html += '<nav class="toc">' +
+      '<a href="#anomaly">异常</a><a href="#layers">七层</a><a href="#artifacts">产物</a><a href="#alignment">对齐</a><a href="#prediction">预测</a><a href="#ranking">排序</a><a href="#longshort">多头与多空</a><a href="#portana">原回测</a><a href="#holdings">持仓行为</a><a href="#gaps">未验证项</a>' +
+      "</nav>";
+
+    html += renderAnomaly(report);
+    const yearFlags = (report.anomaly && report.anomaly.yearly_flags) || {};
+    const monthFlags = (report.anomaly && report.anomaly.monthly_flags) || {};
+    html += section("layers", "七层状态", "", table(
+      ["层", "状态", "说明"],
+      (report.layers || []).map(function (row) {
+        return [esc(row.name), chip(row.status), esc(row.note)];
+      })
+    ));
+
+    html += section("artifacts", "产物清单", "", note("sha256 只显示前 12 位，完整值在同目录 manifest.json。") + table(
+      ["文件", "存在", "大小", "sha256", "说明"],
+      (report.artifacts || []).map(function (row) {
+        const digest = row.sha256 ? String(row.sha256).slice(0, 12) : "—";
+        return [
+          esc(row.name),
+          row.exists ? "是" : "否",
+          row.exists ? fmtSize(row.size_bytes) : "—",
+          esc(digest),
+          esc(row.load_note || row.description || ""),
+        ];
+      })
+    ));
+
+    let alignHtml = '<div class="kv">' + kv.map(function (pair) {
+      return '<div><div class="label">' + esc(pair[0]) + '</div><div class="value">' + esc(pair[1]) + "</div></div>";
+    }).join("") + "</div>";
+    alignHtml += note(segments.note || "");
+    ["train", "valid", "test"].forEach(function (name) {
+      const span = segments[name];
+      if (span) alignHtml += "<p>" + esc(name) + "：" + esc(span[0]) + " ~ " + esc(span[1]) + "</p>";
+    });
+    if ((report.recorded_ic_metrics || []).length) {
+      alignHtml += "<h3>recorder 已记录的 IC 类指标</h3>";
+      alignHtml += note("这些是训练时写入的汇总。名称里没有 train/valid 时，不能当成三段差距。");
+      alignHtml += table(
+        ["指标", "值"],
+        report.recorded_ic_metrics.map(function (row) {
+          return [esc(row.name), fmt(row.value, 4)];
+        })
+      );
+    }
+    html += section("alignment", "对齐与切分", "", alignHtml);
+
+    let predHtml = note(prediction.note || "");
+    predHtml += table(
+      ["切分", "IC", "ICIR", "IC>0", "Rank IC", "Rank ICIR", "NW t", "滞后", "天数"],
+      (prediction.slices || []).map(function (row) {
+        return [esc(row.name), fmt(row.ic_mean), fmt(row.icir), fmtPct(row.ic_positive_ratio, 1), fmt(row.rank_ic_mean), fmt(row.rank_icir), fmt(row.nw_t, 2), esc(row.nw_lag == null ? "—" : row.nw_lag), esc(row.n_days)];
+      })
+    );
+    predHtml += "<h3>分年</h3>";
+    predHtml += table(
+      ["年", "IC", "ICIR", "IC>0", "Rank IC", "Rank ICIR", "天数", "异常标记"],
+      (prediction.yearly || []).map(function (row) {
+        return [esc(row.year), fmt(row.ic_mean), fmt(row.icir), fmtPct(row.ic_positive_ratio, 1), fmt(row.rank_ic_mean), fmt(row.rank_icir), esc(row.n_days), flagLabels(yearFlags[String(row.year)])];
+      })
+    );
+    predHtml += "<h3>分月</h3>";
+    predHtml += table(
+      ["月", "IC", "Rank IC", "IC>0", "天数", "异常标记"],
+      (prediction.monthly || []).map(function (row) {
+        return [esc(row.month), fmt(row.ic_mean), fmt(row.rank_ic_mean), fmtPct(row.ic_positive_ratio, 1), esc(row.n_days), flagLabels(monthFlags[String(row.month)])];
+      })
+    );
+    predHtml += "<h3>滚动 IC</h3>";
+    predHtml += note("窗口基于全样本日度 IC 的滚动均值。Newey-West 滞后阶为 floor(4×(n/100)^(2/9))。");
+    predHtml += note(report.stability_note || "");
+    predHtml += table(
+      ["窗口", "窗口数", "均值", "最小", "最大", "最后", "均值为正"],
+      (prediction.rolling || []).map(function (row) {
+        return [esc(row.window), esc(row.n), fmt(row.mean), fmt(row.min), fmt(row.max), fmt(row.last), fmtPct(row.positive_ratio, 1)];
+      })
+    );
+    predHtml += "<h3>与存档 IC 对照</h3>";
+    predHtml += note("均值差 = 重算 − 存档。存档不覆盖重算值。");
+    predHtml += table(
+      ["序列", "重叠天数", "相关系数", "均值差"],
+      [
+        ["IC", esc((saved.ic || {}).n || 0), fmt((saved.ic || {}).corr), fmt((saved.ic || {}).mean_diff)],
+        ["Rank IC", esc((saved.ric || {}).n || 0), fmt((saved.ric || {}).corr), fmt((saved.ric || {}).mean_diff)],
+      ]
+    );
+    html += section("prediction", "预测能力", "", predHtml);
+
+    let rankHtml = note(ranking.note || report.label_note || "");
+    (ranking.quantile_slices || []).forEach(function (block) {
+      rankHtml += "<h3>五分组 · " + esc(block.name) + " · 单调 " + esc(block.monotonic == null ? "—" : (block.monotonic ? "是" : "否")) + "</h3>";
+      rankHtml += table(
+        ["组", "平均标签", "相对全样本", "天数"],
+        (block.rows || []).map(function (row) {
+          return [esc(row.q), fmtPct(row.mean_label, 3), fmtPct(row.excess, 3), esc(row.n_days)];
+        })
+      );
+      rankHtml += note("标签空间，不是扣费交易收益。");
+    });
+    rankHtml += "<h3>分年单调性</h3>";
+    rankHtml += table(
+      ["年", "Q1", "Q2", "Q3", "Q4", "Q5", "单调"],
+      (ranking.quantile_by_year || []).map(function (block) {
+        const means = {};
+        (block.rows || []).forEach(function (row) { means[row.q] = fmtPct(row.mean_label, 3); });
+        return [esc(block.year), means.Q1 || "—", means.Q2 || "—", means.Q3 || "—", means.Q4 || "—", means.Q5 || "—", block.monotonic ? "是" : "否"];
+      })
+    );
+    rankHtml += "<h3>Top10 / Top20 / Top50</h3>";
+    rankHtml += table(
+      ["切分", "K", "平均标签", "相对全样本", "天数"],
+      (ranking.topk || []).map(function (row) {
+        return [esc(row.slice), esc(row.k), fmtPct(row.mean_label, 3), fmtPct(row.excess, 3), esc(row.n_days)];
+      })
+    );
+    rankHtml += note("标签空间，不是扣费交易收益。当天股票数不足 K 的日期不计入。");
+    rankHtml += "<h3>分年 TopK 超额</h3>";
+    rankHtml += table(
+      ["年", "Top10", "Top20", "Top50"],
+      (ranking.topk_by_year || []).map(function (row) {
+        return [esc(row.year), fmtPct(row.top10_excess, 3), fmtPct(row.top20_excess, 3), fmtPct(row.top50_excess, 3)];
+      })
+    );
+    html += section("ranking", "排序能力", "", rankHtml);
+
+    let lsHtml = note(longShort.note || "");
+    lsHtml += table(
+      ["切分", "多头 20%", "空头 20%", "多空", "天数"],
+      (longShort.slices || []).map(function (row) {
+        return [esc(row.name), fmtPct(row.long20, 3), fmtPct(row.short20, 3), fmtPct(row.long_short, 3), esc(row.n_days)];
+      })
+    );
+    lsHtml += "<h3>分年</h3>";
+    lsHtml += table(
+      ["年", "多头 20%", "空头 20%", "多空", "天数"],
+      (longShort.by_year || []).map(function (row) {
+        return [esc(row.year), fmtPct(row.long20, 3), fmtPct(row.short20, 3), fmtPct(row.long_short, 3), esc(row.n_days)];
+      })
+    );
+    lsHtml += "<h3>存档多头 / 多空序列</h3>";
+    lsHtml += note("训练时若没有打开多空分析，这两行是缺失。它们不替代上面用 pred 与 label 重算的结果。");
+    lsHtml += table(
+      ["序列", "均值", "算术累计", "天数"],
+      [
+        ["long_avg_r", fmtPct((savedLs.long_avg || {}).mean, 3), fmtPct((savedLs.long_avg || {}).sum, 2), esc((savedLs.long_avg || {}).n || 0)],
+        ["long_short_r", fmtPct((savedLs.long_short || {}).mean, 3), fmtPct((savedLs.long_short || {}).sum, 2), esc((savedLs.long_short || {}).n || 0)],
+      ]
+    );
+    html += section("longshort", "多头与多空", "", lsHtml);
+
+    const blocks = portana.blocks || {};
+    let portHtml = note(portana.note || "");
+    portHtml += "<p>" + chip(portana.status) + " · report " + esc(portana.report_file || "缺失") + " · port_analysis " + esc(portana.port_analysis_file || "缺失") + " · 累计成本 " + fmtPct(portana.cum_cost, 2) + " · 交易日 " + esc(portana.n_days || 0) + "</p>";
+    portHtml += table(
+      ["序列", "年化", "信息比率", "最大回撤（算术累计）", "日均", "日波动"],
+      [
+        ["组合收益", "return"],
+        ["基准", "benchmark"],
+        ["超额（无成本）", "excess_without_cost"],
+        ["超额（含成本）", "excess_with_cost"],
+      ].map(function (pair) {
+        const block = blocks[pair[1]] || {};
+        return [pair[0], fmtPct(block.annualized_return, 2), fmt(block.information_ratio, 3), fmtPct(block.max_drawdown, 2), fmt(block.mean, 6), fmt(block.std, 6)];
+      })
+    );
+    portHtml += "<h3>分年</h3>";
+    portHtml += note("年化是日均 × 238，不满一年也会外推。累计超额是算术相加，不是复利。");
+    portHtml += table(
+      ["年", "组合年化", "基准年化", "超额年化(无成本)", "超额年化(含成本)", "累计超额(含成本)", "累计成本", "天数"],
+      (portana.yearly || []).map(function (row) {
+        return [
+          esc(row.year),
+          fmtPct(row.annualized_return, 2),
+          fmtPct(row.annualized_bench, 2),
+          fmtPct(row.annualized_excess_without_cost, 2),
+          fmtPct(row.annualized_excess_with_cost, 2),
+          fmtPct(row.cum_excess_with_cost, 2),
+          fmtPct(row.cum_cost, 2),
+          esc(row.n_days),
+        ];
+      })
+    );
+    html += section("portana", "Qlib 原 PortAna", "portana", portHtml);
+
+    const summary = holdings.summary || {};
+    let holdHtml = note(holdings.note || "");
+    holdHtml += "<p>" + chip(holdings.status) + " · " + esc(holdings.positions_file || "缺失") + "</p>";
+    if (summary.n_days) {
+      holdHtml += '<div class="kv">' +
+        ["天数", summary.n_days, "平均持股", fmt(summary.avg_n_hold, 2), "持股中位数", fmt(summary.n_hold_p50, 1), "持股 90 分位", fmt(summary.n_hold_p90, 1), "平均最大权重", fmtPct(summary.avg_max_weight, 2), "平均现金占比", fmtPct(summary.avg_cash_ratio, 2), "平均单边换手", fmtPct(summary.avg_turnover, 2)]
+          .reduce(function (htmlSoFar, _unused, index, arr) {
+            if (index % 2 === 1) return htmlSoFar;
+            return htmlSoFar + '<div><div class="label">' + esc(arr[index]) + '</div><div class="value">' + esc(arr[index + 1]) + "</div></div>";
+          }, "") +
+        "</div>";
+    }
+    holdHtml += "<h3>分年</h3>";
+    holdHtml += table(
+      ["年", "平均持股", "平均最大权重", "平均现金占比", "平均换手", "天数"],
+      (holdings.yearly || []).map(function (row) {
+        return [esc(row.year), fmt(row.avg_n_hold, 2), fmtPct(row.avg_max_weight, 2), fmtPct(row.avg_cash_ratio, 2), fmtPct(row.avg_turnover, 2), esc(row.n_days)];
+      })
+    );
+    html += section("holdings", "持仓行为", "", holdHtml);
+
+    html += section("gaps", "未执行与不可验证", "", table(
+      ["项目", "状态", "原因"],
+      (report.unverifiable || []).map(function (row) {
+        return [esc(row.item), chip(row.status), esc(row.reason)];
+      })
+    ));
+
+    document.getElementById("main").innerHTML = html;
+    document.getElementById("main").hidden = false;
+    const status = document.getElementById("loadStatus");
+    if (status) status.remove();
+    document.title = "验证报告 · " + (report.exp_name || "");
+  }
+
+  async function boot() {
+    const status = document.getElementById("loadStatus");
+    const params = new URLSearchParams(location.search);
+    let dataUrl = params.get("data");
+    if (!dataUrl) {
+      status.textContent = "缺少 ?data= 参数（例如 /verification_view.html?data=/data/verifications/实验/recorder/report.json）";
+      return;
+    }
+    if (!dataUrl.startsWith("/") && !/^https?:/i.test(dataUrl)) {
+      dataUrl = "/data/" + dataUrl.replace(/^\.\//, "");
+    }
+    try {
+      status.textContent = "加载报告…";
+      const res = await fetch(dataUrl);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      render(await res.json());
+    } catch (err) {
+      status.textContent = "加载失败: " + (err && err.message ? err.message : err);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})();
+</script>
+</body>
+</html>

@@ -873,7 +873,8 @@ def _start_job(kind: str, command: List[str], env: Optional[Dict[str, str]] = No
     # 先铺 OpenMP 防护，再叠调用方 env（可覆盖单项）
     run_env = {
         **os.environ,
-        **(_SAFE_OMP_ENV if kind in ("train", "predict", "apply_book") else {}),
+        # 验证会反序列化 params.pkl，同样可能带上 torch/lightgbm 的 OpenMP
+        **(_SAFE_OMP_ENV if kind in ("train", "predict", "apply_book", "verify") else {}),
         **(env or {}),
     }
 
@@ -1713,6 +1714,9 @@ class ConsoleHandler(SimpleHTTPRequestHandler):
         if path == "/positions_view.html":
             return self._serve_file(CONSOLE_DIR / "positions_view.html", "text/html; charset=utf-8")
 
+        if path == "/verification_view.html":
+            return self._serve_file(CONSOLE_DIR / "verification_view.html", "text/html; charset=utf-8")
+
         if path == "/ep_forward_view.html":
             return self._serve_file(CONSOLE_DIR / "ep_forward_view.html", "text/html; charset=utf-8")
 
@@ -1933,6 +1937,37 @@ class ConsoleHandler(SimpleHTTPRequestHandler):
                 _json_response(self, 200, {"ok": True, "job": job, "exp_name": exp_name})
                 return
 
+            if path == "/api/verify":
+                # 只读冻结 Run，写验证报告。不重训、不改 Forward。
+                exp_name = str(body.get("exp_name") or "").strip()
+                if not exp_name:
+                    raise ValueError("exp_name is required")
+                cmd = [
+                    sys.executable,
+                    str(EXAMPLES_DIR / "verify_frozen_run.py"),
+                    f"--exp_name={exp_name}",
+                ]
+                recorder_id = str(body.get("recorder_id") or "").strip()
+                if recorder_id:
+                    cmd.append(f"--recorder_id={recorder_id}")
+                job = _start_job("verify", cmd)
+                safe = exp_name.replace("/", "_")
+                report_page = ""
+                if recorder_id:
+                    data_url = f"/data/verifications/{safe}/{recorder_id}/report.json"
+                    report_page = "/verification_view.html?data=" + data_url
+                _json_response(
+                    self,
+                    200,
+                    {
+                        "ok": True,
+                        "job": job,
+                        "exp_name": exp_name,
+                        "report_page": report_page,
+                    },
+                )
+                return
+
             if path == "/api/ep-forward/refresh":
                 # AI: 先追加不可覆盖的新 Forward 日，再重导观察 JSON（不改历史快照）
                 cmd = [
@@ -2057,6 +2092,8 @@ class ConsoleHandler(SimpleHTTPRequestHandler):
                 content_type = "text/css; charset=utf-8"
             elif path.suffix == ".json":
                 content_type = "application/json; charset=utf-8"
+            elif path.suffix in {".md", ".csv", ".txt"}:
+                content_type = "text/plain; charset=utf-8"
             else:
                 content_type = "application/octet-stream"
         self.send_response(200)
