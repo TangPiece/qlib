@@ -1,0 +1,20 @@
+{
+  "package": "TripleSleeve_WH_ETF_SC_HIST_v1",
+  "data_gate": "FAIL",
+  "trading_gate": "UNVERIFIABLE",
+  "whitehorse_trading_run": true,
+  "etf_trading_run": true,
+  "smallcap_trading_run": false,
+  "forward_untouched": true,
+  "ledger_identity_ok": true,
+  "paper": "NO",
+  "live": "NO",
+  "actual_end": "2026-11-12",
+  "request_end": "2026-12-24",
+  "verdict": "FAIL",
+  "notes": [
+    "399101 PIT 成分不可得，小市值腿未回测，禁止替代宇宙",
+    "请求末日 2026-12-24 本地无数据，实际末日取共同可用日",
+    "白马与 ETF 腿可单独报告历史可执行性，不构成三腿组合 PASS"
+  ]
+}

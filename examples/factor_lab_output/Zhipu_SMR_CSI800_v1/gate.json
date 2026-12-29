@@ -1,0 +1,141 @@
+{
+  "package": "Zhipu_SMR_CSI800_v1",
+  "status": "FAIL",
+  "failed_at": "gate1",
+  "paper": false,
+  "live": false,
+  "forward_modified": false,
+  "universe": "csi800_pit",
+  "benchmark": "csi800_sh000906",
+  "factor_mode": "stored_ohlc_already_adjusted",
+  "weights": {
+    "ic_a": 0.0004203552549664505,
+    "ic_b": 0.017479049970934135,
+    "w_raw": 0.023484314124482358,
+    "w_a": 0.0,
+    "w_b": 1.0
+  },
+  "gate1": {
+    "rank_ic": 0.017479049970934135,
+    "rank_ic_pass": false,
+    "icir": 0.18079027483267807,
+    "icir_pass": false,
+    "top_bottom_spread": 0.002658551230320508,
+    "top_bottom_pass": true,
+    "max_single_ic": 0.017479049970934135,
+    "single_ic_pass": true,
+    "weight_rule_pass": true,
+    "pass": false
+  },
+  "gate1_detail": {
+    "ic_a": 0.0004203552549664505,
+    "ic_b": 0.017479049970934135,
+    "ic_a_n": 257,
+    "ic_b_n": 257,
+    "ic_score": 0.017479049970934135,
+    "ic_score_n": 257,
+    "icir_score": 0.18079027483267807,
+    "icir_a": 0.005372704722845975,
+    "icir_b": 0.18079027483267807,
+    "top_bottom_spread": 0.002658551230320508,
+    "top_bottom_n": 257
+  },
+  "gate2": {
+    "ann_excess": -0.0789583754880302,
+    "ann_excess_pass": false,
+    "excess_sharpe": -0.8037348876453321,
+    "excess_sharpe_pass": false,
+    "sell_turnover_mean": 0.7517061107622536,
+    "sell_turnover_pass": false,
+    "mdd": 0.229241798002914,
+    "mdd_pass": false,
+    "pass": false
+  },
+  "gate3": {
+    "status": "FAIL",
+    "ann_excess": -0.005556993891569052,
+    "excess_sharpe": -0.040577665824011504,
+    "mdd": 0.2352609018841717
+  },
+  "books": {
+    "train": {
+      "net": {
+        "n_days": 1217,
+        "start": "2017-01-09",
+        "end": "2022-01-07",
+        "ann_excess": -0.09781178025291984,
+        "excess_sharpe": -0.8683584032730625,
+        "mdd": 0.4830638523480637,
+        "sell_turnover_mean": 0.7141770907961196,
+        "n_rebalance": 257,
+        "nav_end": 0.8014692692341797
+      },
+      "gross": {
+        "n_days": 1217,
+        "start": "2017-01-09",
+        "end": "2022-01-07",
+        "ann_excess": 0.03627416652763655,
+        "excess_sharpe": 0.32283774368026913,
+        "mdd": 0.2455121999649027,
+        "sell_turnover_mean": 0.7141770907961196,
+        "n_rebalance": 257,
+        "nav_end": 1.5302343829207958
+      }
+    },
+    "valid": {
+      "net": {
+        "n_days": 484,
+        "start": "2022-01-10",
+        "end": "2024-01-05",
+        "ann_excess": -0.0789583754880302,
+        "excess_sharpe": -0.8037348876453321,
+        "mdd": 0.229241798002914,
+        "sell_turnover_mean": 0.7517061107622536,
+        "n_rebalance": 100,
+        "nav_end": 0.5952585915212788
+      },
+      "gross": {
+        "n_days": 484,
+        "start": "2022-01-10",
+        "end": "2024-01-05",
+        "ann_excess": 0.05989159102167992,
+        "excess_sharpe": 0.6069879854871366,
+        "mdd": 0.10988721812877367,
+        "sell_turnover_mean": 0.7517061107622536,
+        "n_rebalance": 100,
+        "nav_end": 0.7773971650909798
+      }
+    },
+    "oos": {
+      "net": {
+        "n_days": 711,
+        "start": "2024-01-08",
+        "end": "2026-12-15",
+        "ann_excess": -0.005556993891569052,
+        "excess_sharpe": -0.040577665824011504,
+        "mdd": 0.2352609018841717,
+        "sell_turnover_mean": 0.7288067854255194,
+        "n_rebalance": 153,
+        "nav_end": 1.1264179077272023
+      },
+      "gross": {
+        "n_days": 711,
+        "start": "2024-01-08",
+        "end": "2026-12-15",
+        "ann_excess": 0.13432499256346153,
+        "excess_sharpe": 0.9867389451464874,
+        "mdd": 0.1417250839871773,
+        "sell_turnover_mean": 0.7288067854255194,
+        "n_rebalance": 153,
+        "nav_end": 1.670856967341903
+      }
+    }
+  },
+  "n_signals": {
+    "train": 257,
+    "valid": 100,
+    "oos": 153
+  },
+  "reg_ok_signals": 510,
+  "execution_note": "周频开盘换仓，权重随复权价漂移；段末按收盘计入一次卖出成本。未使用每日再平衡近似。"
+}

@@ -30,6 +30,21 @@ from ruamel.yaml import YAML
 
 CONSOLE_DIR = Path(__file__).absolute().resolve().parent  # examples/console
 EXAMPLES_DIR = CONSOLE_DIR.parent
+if str(EXAMPLES_DIR) not in sys.path:
+    sys.path.insert(0, str(EXAMPLES_DIR))
+from console_strategy_identity import (  # noqa: E402
+    infer_identity,
+    is_nontrain,
+    kind_label,
+    live_predict_block_reason,
+    resolve_identity,
+)
+from console_strategy_brief import brief_payload  # noqa: E402
+# 策略数据覆盖与更新、MarketWatch 入口
+if str(CONSOLE_DIR) not in sys.path:
+    sys.path.insert(0, str(CONSOLE_DIR))
+import market_watch  # noqa: E402
+import strategy_data  # noqa: E402
 REPO_ROOT = EXAMPLES_DIR.parent
 BENCHMARKS_DIR = EXAMPLES_DIR / "benchmarks"
 LGBM_DIR = BENCHMARKS_DIR / "LightGBM"
@@ -1005,6 +1020,70 @@ def _ep_forward_payload() -> Dict[str, Any]:
     }
 
 
+def _peek_positions_identity(path: Path, exp_name: str) -> Tuple[str, Optional[str]]:
+    """只读 JSON 开头，避免为列表加载整份 days。字段缺失则按实验名推断。"""
+    payload: Dict[str, Any] = {}
+    try:
+        head = path.read_text(encoding="utf-8")[:8192]
+        kind_m = re.search(r'"strategy_kind"\s*:\s*"([^"]+)"', head)
+        id_m = re.search(r'"strategy_id"\s*:\s*"([^"]+)"', head)
+        if kind_m:
+            payload["strategy_kind"] = kind_m.group(1)
+        if id_m:
+            payload["strategy_id"] = id_m.group(1)
+    except OSError:
+        payload = {}
+    return resolve_identity(exp_name, payload)
+
+
+def _predict_command(exp_name: str, body: Dict[str, Any], *, apply_book: bool) -> List[str]:
+    """训练模型走原 LightGBM 脚本；非训练策略走自己的规则预测。"""
+    pos_path = DATA_DIR / f"{exp_name.replace('/', '_')}_positions.json"
+    kind, strategy_id = _peek_positions_identity(pos_path, exp_name) if pos_path.exists() else infer_identity(exp_name)
+    # 诊断组合在启动任务前直接拒绝，避免持仓页只看到 exit code 1。
+    blocked = live_predict_block_reason(strategy_id)
+    if blocked:
+        raise ValueError(f"{exp_name} {blocked}")
+    if is_nontrain(kind, strategy_id):
+        cmd = [
+            sys.executable,
+            str(EXAMPLES_DIR / "predict_nontrain_live_signal.py"),
+            f"--exp_name={exp_name}",
+        ]
+        if apply_book:
+            cmd.append("--apply_book")
+        elif body.get("no_roll", True):
+            cmd.append("--no_roll")
+        if body.get("reset_book"):
+            cmd.append("--reset_book")
+        return cmd
+    if kind in ("rule", "cta", "ep_rule") and not strategy_id:
+        raise ValueError(f"{exp_name} 是非训练策略但未登记 strategy_id，拒绝回退到训练模型预测")
+    # 训练模型：保持原来的 predict_live_signal.py 参数拼装，不改默认值。
+    cmd = [
+        sys.executable,
+        str(LGBM_DIR / "predict_live_signal.py"),
+        f"--exp_name={exp_name}",
+    ]
+    if apply_book:
+        cmd.append("--apply_book")
+        return cmd
+    recorder_id = str(body.get("recorder_id") or "").strip()
+    if recorder_id:
+        cmd.append(f"--recorder_id={recorder_id}")
+    if body.get("skip_update"):
+        cmd.append("--skip_update")
+    if body.get("no_roll", True):
+        cmd.append("--no_roll")
+    if body.get("reset_book"):
+        cmd.append("--reset_book")
+    if body.get("topk") is not None:
+        cmd.append(f"--topk={int(body['topk'])}")
+    if body.get("n_drop") is not None:
+        cmd.append(f"--n_drop={int(body['n_drop'])}")
+    return cmd
+
+
 def _list_results() -> List[Dict[str, Any]]:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     favorites = _load_favorites()
@@ -1016,11 +1095,15 @@ def _list_results() -> List[Dict[str, Any]]:
         exp_name = name[: -len("_positions.json")] if name.endswith("_positions.json") else name
         favorited = name in favorites
         profile = _read_train_profile(exp_name)
+        strategy_kind, strategy_id = _peek_positions_identity(path, exp_name)
         rows.append(
             {
                 "filename": name,
                 "exp_name": exp_name,
                 "kind": "json",
+                "strategy_kind": strategy_kind,
+                "strategy_id": strategy_id,
+                "strategy_label": kind_label(strategy_kind),
                 "url": f"/positions_view.html?data=/data/{name}",
                 "mtime": datetime.fromtimestamp(st.st_mtime).isoformat(timespec="seconds"),
                 "mtime_ts": st.st_mtime,
@@ -1040,11 +1123,15 @@ def _list_results() -> List[Dict[str, Any]]:
         )
         favorited = name in favorites
         profile = _read_train_profile(exp_name)
+        strategy_kind, strategy_id = infer_identity(exp_name)
         rows.append(
             {
                 "filename": name,
                 "exp_name": exp_name,
                 "kind": "html_legacy",
+                "strategy_kind": strategy_kind,
+                "strategy_id": strategy_id,
+                "strategy_label": kind_label(strategy_kind),
                 "url": f"/data/{name}",
                 "mtime": datetime.fromtimestamp(st.st_mtime).isoformat(timespec="seconds"),
                 "mtime_ts": st.st_mtime,
@@ -1684,8 +1771,27 @@ class ConsoleHandler(SimpleHTTPRequestHandler):
             _json_response(self, 200, {"models": _list_official_models()})
             return
 
+        # 各策略数据集的实际日期范围
+        if path == "/api/data-coverage":
+            _json_response(self, 200, strategy_data.coverage_payload())
+            return
+
         if path == "/api/results":
             _json_response(self, 200, {"results": _list_results()})
+            return
+
+        if path == "/api/strategy_brief":
+            # 持仓页非训练策略说明；训练模型返回 show=false，不读 mlruns。
+            qs = parse_qs(parsed.query)
+            exp_name = (qs.get("exp_name") or [""])[0].strip()
+            asof = (qs.get("asof") or [""])[0].strip() or None
+            if not exp_name:
+                _json_response(self, 400, {"error": "缺少 exp_name"})
+                return
+            try:
+                _json_response(self, 200, brief_payload(exp_name, asof=asof))
+            except Exception as exc:  # noqa: BLE001
+                _json_response(self, 400, {"error": str(exc)})
             return
 
         if path == "/api/ep-forward":
@@ -1842,24 +1948,28 @@ class ConsoleHandler(SimpleHTTPRequestHandler):
                 _json_response(self, 200, {"ok": True, "job": job})
                 return
 
-            # 资金面：alloc_v2 增量 update（写 data/alloc_v2，不 dump bin）
-            if path == "/api/alloc-v2":
-                cmd = [sys.executable, "-m", "qlib.contrib.data.alloc_v2", "update"]
-                overlap = body.get("overlap_days", 7)
-                try:
-                    overlap_n = int(overlap)
-                except (TypeError, ValueError) as exc:
-                    raise ValueError("overlap_days 需为整数") from exc
-                if overlap_n < 1:
-                    raise ValueError("overlap_days 需 >= 1")
-                cmd.extend(["--overlap-days", str(overlap_n)])
-                end = str(body.get("end") or "").strip()
-                if end:
-                    if not re.match(r"^\d{4}-\d{2}-\d{2}$", end):
-                        raise ValueError("end 需为 YYYY-MM-DD")
-                    cmd.extend(["--end", end])
-                job = _start_job("alloc-v2", cmd)
+            # 策略数据卡片：白名单数据集串成一个后台任务
+            if path == "/api/strategy-data":
+                cmd = strategy_data.job_command(strategy_data.normalize_datasets(body.get("datasets")))
+                job = _start_job("strategy-data", cmd)
                 _json_response(self, 200, {"ok": True, "job": job})
+                return
+
+            # 市场观察入口：独立进程，不占用任务队列
+            if path == "/api/market-watch":
+                _json_response(self, 200, market_watch.ensure_running())
+                return
+
+            # alloc_v2 已退役：接口保留明确错误，避免旧前端静默成功
+            if path == "/api/alloc-v2":
+                _json_response(
+                    self,
+                    410,
+                    {
+                        "ok": False,
+                        "error": "alloc_v2 retired; use MarketWatch Streamlit app; archive is read-only",
+                    },
+                )
                 return
 
             if path == "/api/train":
@@ -2009,25 +2119,7 @@ class ConsoleHandler(SimpleHTTPRequestHandler):
                 exp_name = str(body.get("exp_name") or "").strip()
                 if not exp_name:
                     raise ValueError("exp_name is required")
-                cmd = [
-                    sys.executable,
-                    str(LGBM_DIR / "predict_live_signal.py"),
-                    f"--exp_name={exp_name}",
-                ]
-                recorder_id = str(body.get("recorder_id") or "").strip()
-                if recorder_id:
-                    cmd.append(f"--recorder_id={recorder_id}")
-                if body.get("skip_update"):
-                    cmd.append("--skip_update")
-                # 控制台默认只出信号；显式 no_roll=false 才立即滚动
-                if body.get("no_roll", True):
-                    cmd.append("--no_roll")
-                if body.get("reset_book"):
-                    cmd.append("--reset_book")
-                if body.get("topk") is not None:
-                    cmd.append(f"--topk={int(body['topk'])}")
-                if body.get("n_drop") is not None:
-                    cmd.append(f"--n_drop={int(body['n_drop'])}")
+                cmd = _predict_command(exp_name, body, apply_book=False)
                 job = _start_job("predict", cmd)
                 safe = exp_name.replace("/", "_")
                 _json_response(
@@ -2052,12 +2144,7 @@ class ConsoleHandler(SimpleHTTPRequestHandler):
                 exp_name = str(body.get("exp_name") or "").strip()
                 if not exp_name:
                     raise ValueError("exp_name is required")
-                cmd = [
-                    sys.executable,
-                    str(LGBM_DIR / "predict_live_signal.py"),
-                    f"--exp_name={exp_name}",
-                    "--apply_book",
-                ]
+                cmd = _predict_command(exp_name, body, apply_book=True)
                 job = _start_job("apply_book", cmd)
                 safe = exp_name.replace("/", "_")
                 _json_response(

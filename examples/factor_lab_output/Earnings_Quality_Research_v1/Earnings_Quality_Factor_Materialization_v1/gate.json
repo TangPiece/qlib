@@ -1,0 +1,1048 @@
+{
+  "package": "Earnings_Quality_Factor_Materialization_v1",
+  "parent": "Earnings_Quality_Research_v1",
+  "status": "FAIL",
+  "stage": "FACTOR_MATERIALIZATION_DATA_QUALITY",
+  "generated_at_utc": "2026-12-08T16:57:44.440063+00:00",
+  "paper": "NO",
+  "live": "NO",
+  "authorizations": {
+    "factor_calculation_authorized": true,
+    "data_quality_audit_authorized": true,
+    "ic_calculation_authorized": false,
+    "ic_qualification_authorized": false,
+    "factor_return_analysis_authorized": false,
+    "training_authorized": false,
+    "backtest_authorized": false,
+    "parameter_search_authorized": false,
+    "composite_scoring_authorized": false,
+    "paper_authorized": false,
+    "live_authorized": false
+  },
+  "factor_statuses": {
+    "eq_accruals_ratio": "DATA_COVERAGE_FAIL",
+    "eq_ocf_to_net_profit": "DATA_COVERAGE_FAIL",
+    "eq_net_profit_yoy": "DATA_COVERAGE_FAIL",
+    "eq_earnings_persistence": "DATA_COVERAGE_FAIL"
+  },
+  "coverage": {
+    "eq_accruals_ratio": {
+      "status": "DATA_COVERAGE_FAIL",
+      "daily_coverage_summary": {
+        "mean": 0.8477305854050341,
+        "median": 0.8866666666666667,
+        "p10": 0.7766666666666666,
+        "min": 0.07666666666666666,
+        "max": 0.9966666666666667
+      },
+      "checks": {
+        "full_sample_mean": {
+          "value": 0.8477305854050341,
+          "threshold": 0.9,
+          "pass": false
+        },
+        "daily_cross_section_median": {
+          "value": 0.8866666666666667,
+          "threshold": 0.9,
+          "pass": false
+        },
+        "daily_cross_section_p10": {
+          "value": 0.7766666666666666,
+          "threshold": 0.85,
+          "pass": false
+        },
+        "valid_industry_year_group_coverage": {
+          "value": 0.8560428754430024,
+          "threshold": 0.7,
+          "min_n": 10,
+          "n_valid_groups": 1026,
+          "pass": true
+        }
+      },
+      "fail_code": "DATA_COVERAGE_FAIL",
+      "blocker": "DATA_COVERAGE_FAIL",
+      "blocker_detail": "DATA_COVERAGE_FAIL under frozen thresholds; common drivers include INCOMPUTABLE_TTM_GAP when FY/prior quarters only become available via late restatements (PIT-visible TTM broken), NEGATIVE_NI/NEAR_ZERO_NI for OCF/NI main ranking, non-NORMAL_GROWTH YoY labels, and Persistence history gaps. Do not lower thresholds or fall back to end-of-period assets / rho substitutes.",
+      "coverage_by_year": [
+        {
+          "year": 2007,
+          "mean": 0.8168870523415978,
+          "median": 0.81,
+          "min": 0.79,
+          "max": 0.8466666666666667,
+          "count": 242
+        },
+        {
+          "year": 2008,
+          "mean": 0.7609756097560975,
+          "median": 0.7683333333333333,
+          "min": 0.7066666666666667,
+          "max": 0.82,
+          "count": 246
+        },
+        {
+          "year": 2009,
+          "mean": 0.8144392489089375,
+          "median": 0.8233333333333334,
+          "min": 0.77,
+          "max": 0.8466666666666667,
+          "count": 244
+        },
+        {
+          "year": 2010,
+          "mean": 0.32847107438016526,
+          "median": 0.14666666666666667,
+          "min": 0.07666666666666666,
+          "max": 0.86,
+          "count": 242
+        },
+        {
+          "year": 2011,
+          "mean": 0.6803551912568305,
+          "median": 0.8233333333333334,
+          "min": 0.14333333333333334,
+          "max": 0.86,
+          "count": 244
+        },
+        {
+          "year": 2012,
+          "mean": 0.8100960219478738,
+          "median": 0.8066666666666666,
+          "min": 0.7833333333333333,
+          "max": 0.86,
+          "count": 243
+        },
+        {
+          "year": 2013,
+          "mean": 0.8673249299719888,
+          "median": 0.87,
+          "min": 0.8033333333333333,
+          "max": 0.9133333333333333,
+          "count": 238
+        },
+        {
+          "year": 2014,
+          "mean": 0.8787210884353741,
+          "median": 0.8833333333333333,
+          "min": 0.85,
+          "max": 0.93,
+          "count": 245
+        },
+        {
+          "year": 2015,
+          "mean": 0.8547267759562842,
+          "median": 0.865,
+          "min": 0.79,
+          "max": 0.9133333333333333,
+          "count": 244
+        },
+        {
+          "year": 2016,
+          "mean": 0.8174726775956285,
+          "median": 0.8183333333333334,
+          "min": 0.78,
+          "max": 0.9166666666666666,
+          "count": 244
+        },
+        {
+          "year": 2017,
+          "mean": 0.8730601092896175,
+          "median": 0.89,
+          "min": 0.8,
+          "max": 0.9133333333333333,
+          "count": 244
+        },
+        {
+          "year": 2018,
+          "mean": 0.9249108367626886,
+          "median": 0.93,
+          "min": 0.9,
+          "max": 0.9466666666666667,
+          "count": 243
+        },
+        {
+          "year": 2019,
+          "mean": 0.9358196721311476,
+          "median": 0.94,
+          "min": 0.9233333333333333,
+          "max": 0.9533333333333334,
+          "count": 244
+        },
+        {
+          "year": 2020,
+          "mean": 0.9323593964334705,
+          "median": 0.9266666666666666,
+          "min": 0.9233333333333333,
+          "max": 0.9433333333333334,
+          "count": 243
+        },
+        {
+          "year": 2021,
+          "mean": 0.9537997256515776,
+          "median": 0.96,
+          "min": 0.94,
+          "max": 0.9666666666666667,
+          "count": 243
+        },
+        {
+          "year": 2022,
+          "mean": 0.9575206611570248,
+          "median": 0.96,
+          "min": 0.9466666666666667,
+          "max": 0.97,
+          "count": 242
+        },
+        {
+          "year": 2023,
+          "mean": 0.939862258953168,
+          "median": 0.9266666666666666,
+          "min": 0.9166666666666666,
+          "max": 0.98,
+          "count": 242
+        },
+        {
+          "year": 2024,
+          "mean": 0.9650550964187328,
+          "median": 0.9816666666666667,
+          "min": 0.9166666666666666,
+          "max": 0.9966666666666667,
+          "count": 242
+        },
+        {
+          "year": 2025,
+          "mean": 0.9957475994513032,
+          "median": 0.9966666666666667,
+          "min": 0.9933333333333333,
+          "max": 0.9966666666666667,
+          "count": 243
+        }
+      ],
+      "reason_code_top": [
+        [
+          "",
+          1174441
+        ],
+        [
+          "INCOMPUTABLE_TTM_GAP",
+          159845
+        ],
+        [
+          "MISSING_ANNOUNCE",
+          31524
+        ],
+        [
+          "INCOMPUTABLE_AVG_ASSETS",
+          19584
+        ]
+      ]
+    },
+    "eq_ocf_to_net_profit": {
+      "status": "DATA_COVERAGE_FAIL",
+      "daily_coverage_summary": {
+        "mean": 0.8090600635776938,
+        "median": 0.84,
+        "p10": 0.7433333333333333,
+        "min": 0.07666666666666666,
+        "max": 0.9433333333333334
+      },
+      "checks": {
+        "full_sample_mean": {
+          "value": 0.8090600635776938,
+          "threshold": 0.9,
+          "pass": false
+        },
+        "daily_cross_section_median": {
+          "value": 0.84,
+          "threshold": 0.9,
+          "pass": false
+        },
+        "daily_cross_section_p10": {
+          "value": 0.7433333333333333,
+          "threshold": 0.85,
+          "pass": false
+        },
+        "valid_industry_year_group_coverage": {
+          "value": 0.809012249903751,
+          "threshold": 0.7,
+          "min_n": 10,
+          "n_valid_groups": 1026,
+          "pass": true
+        }
+      },
+      "fail_code": "DATA_COVERAGE_FAIL",
+      "blocker": "DATA_COVERAGE_FAIL",
+      "blocker_detail": "DATA_COVERAGE_FAIL under frozen thresholds; common drivers include INCOMPUTABLE_TTM_GAP when FY/prior quarters only become available via late restatements (PIT-visible TTM broken), NEGATIVE_NI/NEAR_ZERO_NI for OCF/NI main ranking, non-NORMAL_GROWTH YoY labels, and Persistence history gaps. Do not lower thresholds or fall back to end-of-period assets / rho substitutes.",
+      "coverage_by_year": [
+        {
+          "year": 2007,
+          "mean": 0.7851928374655648,
+          "median": 0.7766666666666666,
+          "min": 0.76,
+          "max": 0.81,
+          "count": 242
+        },
+        {
+          "year": 2008,
+          "mean": 0.7427777777777778,
+          "median": 0.75,
+          "min": 0.6933333333333334,
+          "max": 0.8033333333333333,
+          "count": 246
+        },
+        {
+          "year": 2009,
+          "mean": 0.8019100011002311,
+          "median": 0.8133333333333334,
+          "min": 0.7566666666666667,
+          "max": 0.8366666666666667,
+          "count": 244
+        },
+        {
+          "year": 2010,
+          "mean": 0.31921487603305787,
+          "median": 0.14666666666666667,
+          "min": 0.07666666666666666,
+          "max": 0.8233333333333334,
+          "count": 242
+        },
+        {
+          "year": 2011,
+          "mean": 0.6628415300546449,
+          "median": 0.8016666666666667,
+          "min": 0.14333333333333334,
+          "max": 0.8366666666666667,
+          "count": 244
+        },
+        {
+          "year": 2012,
+          "mean": 0.774471879286694,
+          "median": 0.7733333333333333,
+          "min": 0.7466666666666667,
+          "max": 0.8366666666666667,
+          "count": 243
+        },
+        {
+          "year": 2013,
+          "mean": 0.8000980392156863,
+          "median": 0.8033333333333333,
+          "min": 0.7533333333333333,
+          "max": 0.8533333333333334,
+          "count": 238
+        },
+        {
+          "year": 2014,
+          "mean": 0.8438367346938775,
+          "median": 0.84,
+          "min": 0.8266666666666667,
+          "max": 0.8933333333333333,
+          "count": 245
+        },
+        {
+          "year": 2015,
+          "mean": 0.8155054644808742,
+          "median": 0.8133333333333334,
+          "min": 0.75,
+          "max": 0.8866666666666667,
+          "count": 244
+        },
+        {
+          "year": 2016,
+          "mean": 0.7553278688524591,
+          "median": 0.745,
+          "min": 0.7066666666666667,
+          "max": 0.8666666666666667,
+          "count": 244
+        },
+        {
+          "year": 2017,
+          "mean": 0.8321174863387978,
+          "median": 0.855,
+          "min": 0.7433333333333333,
+          "max": 0.8733333333333333,
+          "count": 244
+        },
+        {
+          "year": 2018,
+          "mean": 0.9000548696844993,
+          "median": 0.9,
+          "min": 0.8733333333333333,
+          "max": 0.9233333333333333,
+          "count": 243
+        },
+        {
+          "year": 2019,
+          "mean": 0.9001229508196721,
+          "median": 0.9,
+          "min": 0.8933333333333333,
+          "max": 0.9166666666666666,
+          "count": 244
+        },
+        {
+          "year": 2020,
+          "mean": 0.8975720164609053,
+          "median": 0.8966666666666666,
+          "min": 0.8766666666666667,
+          "max": 0.9166666666666666,
+          "count": 243
+        },
+        {
+          "year": 2021,
+          "mean": 0.9120850480109739,
+          "median": 0.91,
+          "min": 0.8966666666666666,
+          "max": 0.9266666666666666,
+          "count": 243
+        },
+        {
+          "year": 2022,
+          "mean": 0.9077272727272727,
+          "median": 0.9066666666666666,
+          "min": 0.8966666666666666,
+          "max": 0.92,
+          "count": 242
+        },
+        {
+          "year": 2023,
+          "mean": 0.8936363636363637,
+          "median": 0.8866666666666667,
+          "min": 0.87,
+          "max": 0.93,
+          "count": 242
+        },
+        {
+          "year": 2024,
+          "mean": 0.9091873278236915,
+          "median": 0.9166666666666666,
+          "min": 0.88,
+          "max": 0.93,
+          "count": 242
+        },
+        {
+          "year": 2025,
+          "mean": 0.9182167352537722,
+          "median": 0.9166666666666666,
+          "min": 0.9066666666666666,
+          "max": 0.9433333333333334,
+          "count": 243
+        }
+      ],
+      "reason_code_top": [
+        [
+          "",
+          1120867
+        ],
+        [
+          "INCOMPUTABLE_TTM_GAP",
+          159845
+        ],
+        [
+          "NEGATIVE_NI",
+          46896
+        ],
+        [
+          "MISSING_ANNOUNCE",
+          31524
+        ],
+        [
+          "INCOMPUTABLE_AVG_ASSETS",
+          19584
+        ],
+        [
+          "NEAR_ZERO_NI",
+          6678
+        ]
+      ]
+    },
+    "eq_net_profit_yoy": {
+      "status": "DATA_COVERAGE_FAIL",
+      "daily_coverage_summary": {
+        "mean": 0.8344627917409069,
+        "median": 0.84,
+        "p10": 0.76,
+        "min": 0.6166666666666667,
+        "max": 0.9233333333333333
+      },
+      "checks": {
+        "full_sample_mean": {
+          "value": 0.8344627917409069,
+          "threshold": 0.9,
+          "pass": false
+        },
+        "daily_cross_section_median": {
+          "value": 0.84,
+          "threshold": 0.9,
+          "pass": false
+        },
+        "daily_cross_section_p10": {
+          "value": 0.76,
+          "threshold": 0.85,
+          "pass": false
+        },
+        "valid_industry_year_group_coverage": {
+          "value": 0.8240052872653144,
+          "threshold": 0.7,
+          "min_n": 10,
+          "n_valid_groups": 1026,
+          "pass": true
+        }
+      },
+      "fail_code": "DATA_COVERAGE_FAIL",
+      "blocker": "DATA_COVERAGE_FAIL",
+      "blocker_detail": "DATA_COVERAGE_FAIL under frozen thresholds; common drivers include INCOMPUTABLE_TTM_GAP when FY/prior quarters only become available via late restatements (PIT-visible TTM broken), NEGATIVE_NI/NEAR_ZERO_NI for OCF/NI main ranking, non-NORMAL_GROWTH YoY labels, and Persistence history gaps. Do not lower thresholds or fall back to end-of-period assets / rho substitutes.",
+      "coverage_by_year": [
+        {
+          "year": 2007,
+          "mean": 0.7340909090909091,
+          "median": 0.755,
+          "min": 0.6433333333333333,
+          "max": 0.8066666666666666,
+          "count": 242
+        },
+        {
+          "year": 2008,
+          "mean": 0.7452032520325202,
+          "median": 0.7566666666666667,
+          "min": 0.6166666666666667,
+          "max": 0.78,
+          "count": 246
+        },
+        {
+          "year": 2009,
+          "mean": 0.7727834928668353,
+          "median": 0.7816666666666667,
+          "min": 0.6866666666666666,
+          "max": 0.8033333333333333,
+          "count": 244
+        },
+        {
+          "year": 2010,
+          "mean": 0.7844214876033059,
+          "median": 0.8,
+          "min": 0.6333333333333333,
+          "max": 0.8366666666666667,
+          "count": 242
+        },
+        {
+          "year": 2011,
+          "mean": 0.8115983606557378,
+          "median": 0.8083333333333333,
+          "min": 0.7666666666666667,
+          "max": 0.8666666666666667,
+          "count": 244
+        },
+        {
+          "year": 2012,
+          "mean": 0.7942386831275721,
+          "median": 0.8066666666666666,
+          "min": 0.73,
+          "max": 0.8266666666666667,
+          "count": 243
+        },
+        {
+          "year": 2013,
+          "mean": 0.8063865546218488,
+          "median": 0.8183333333333334,
+          "min": 0.7233333333333334,
+          "max": 0.8433333333333334,
+          "count": 238
+        },
+        {
+          "year": 2014,
+          "mean": 0.8473877551020409,
+          "median": 0.86,
+          "min": 0.7666666666666667,
+          "max": 0.8866666666666667,
+          "count": 245
+        },
+        {
+          "year": 2015,
+          "mean": 0.8424043715846994,
+          "median": 0.855,
+          "min": 0.79,
+          "max": 0.8733333333333333,
+          "count": 244
+        },
+        {
+          "year": 2016,
+          "mean": 0.8162431693989071,
+          "median": 0.8266666666666667,
+          "min": 0.7366666666666667,
+          "max": 0.8566666666666667,
+          "count": 244
+        },
+        {
+          "year": 2017,
+          "mean": 0.8236612021857923,
+          "median": 0.8366666666666667,
+          "min": 0.77,
+          "max": 0.85,
+          "count": 244
+        },
+        {
+          "year": 2018,
+          "mean": 0.8566255144032922,
+          "median": 0.8666666666666667,
+          "min": 0.79,
+          "max": 0.8833333333333333,
+          "count": 243
+        },
+        {
+          "year": 2019,
+          "mean": 0.8749180327868852,
+          "median": 0.8766666666666667,
+          "min": 0.8133333333333334,
+          "max": 0.9066666666666666,
+          "count": 244
+        },
+        {
+          "year": 2020,
+          "mean": 0.8649245541838135,
+          "median": 0.8666666666666667,
+          "min": 0.8166666666666667,
+          "max": 0.92,
+          "count": 243
+        },
+        {
+          "year": 2021,
+          "mean": 0.8945953360768175,
+          "median": 0.8966666666666666,
+          "min": 0.8566666666666667,
+          "max": 0.9233333333333333,
+          "count": 243
+        },
+        {
+          "year": 2022,
+          "mean": 0.8933195592286501,
+          "median": 0.8933333333333333,
+          "min": 0.87,
+          "max": 0.91,
+          "count": 242
+        },
+        {
+          "year": 2023,
+          "mean": 0.9058264462809917,
+          "median": 0.905,
+          "min": 0.8866666666666667,
+          "max": 0.92,
+          "count": 242
+        },
+        {
+          "year": 2024,
+          "mean": 0.894297520661157,
+          "median": 0.9,
+          "min": 0.8166666666666667,
+          "max": 0.9233333333333333,
+          "count": 242
+        },
+        {
+          "year": 2025,
+          "mean": 0.8927160493827161,
+          "median": 0.8966666666666666,
+          "min": 0.8233333333333334,
+          "max": 0.91,
+          "count": 243
+        }
+      ],
+      "reason_code_top": [
+        [
+          "NORMAL_GROWTH",
+          1156060
+        ],
+        [
+          "PROFIT_TO_LOSS",
+          49655
+        ],
+        [
+          "INCOMPUTABLE_SQ_DIFF",
+          47427
+        ],
+        [
+          "MISSING_LAG_SQ",
+          37573
+        ],
+        [
+          "LOSS_TO_PROFIT",
+          36850
+        ],
+        [
+          "MISSING_ANNOUNCE",
+          31524
+        ],
+        [
+          "CONTINUED_LOSS",
+          26071
+        ],
+        [
+          "LOW_BASE",
+          234
+        ]
+      ]
+    },
+    "eq_earnings_persistence": {
+      "status": "DATA_COVERAGE_FAIL",
+      "daily_coverage_summary": {
+        "mean": 0.8480069090602573,
+        "median": 0.88,
+        "p10": 0.77,
+        "min": 0.10333333333333333,
+        "max": 0.9966666666666667
+      },
+      "checks": {
+        "full_sample_mean": {
+          "value": 0.8480069090602573,
+          "threshold": 0.9,
+          "pass": false
+        },
+        "daily_cross_section_median": {
+          "value": 0.88,
+          "threshold": 0.9,
+          "pass": false
+        },
+        "daily_cross_section_p10": {
+          "value": 0.77,
+          "threshold": 0.85,
+          "pass": false
+        },
+        "valid_industry_year_group_coverage": {
+          "value": 0.8529899972125767,
+          "threshold": 0.7,
+          "min_n": 10,
+          "n_valid_groups": 1026,
+          "pass": true
+        }
+      },
+      "fail_code": "DATA_COVERAGE_FAIL",
+      "blocker": "DATA_COVERAGE_FAIL",
+      "blocker_detail": "DATA_COVERAGE_FAIL under frozen thresholds; common drivers include INCOMPUTABLE_TTM_GAP when FY/prior quarters only become available via late restatements (PIT-visible TTM broken), NEGATIVE_NI/NEAR_ZERO_NI for OCF/NI main ranking, non-NORMAL_GROWTH YoY labels, and Persistence history gaps. Do not lower thresholds or fall back to end-of-period assets / rho substitutes.",
+      "coverage_by_year": [
+        {
+          "year": 2007,
+          "mean": 0.802465564738292,
+          "median": 0.8066666666666666,
+          "min": 0.77,
+          "max": 0.8266666666666667,
+          "count": 242
+        },
+        {
+          "year": 2008,
+          "mean": 0.7577642276422764,
+          "median": 0.7583333333333333,
+          "min": 0.72,
+          "max": 0.78,
+          "count": 246
+        },
+        {
+          "year": 2009,
+          "mean": 0.7672783034437232,
+          "median": 0.7766666666666666,
+          "min": 0.7,
+          "max": 0.7966666666666666,
+          "count": 244
+        },
+        {
+          "year": 2010,
+          "mean": 0.460771349862259,
+          "median": 0.4883333333333333,
+          "min": 0.10333333333333333,
+          "max": 0.8133333333333334,
+          "count": 242
+        },
+        {
+          "year": 2011,
+          "mean": 0.7981284153005465,
+          "median": 0.7933333333333333,
+          "min": 0.7766666666666666,
+          "max": 0.8333333333333334,
+          "count": 244
+        },
+        {
+          "year": 2012,
+          "mean": 0.7980246913580248,
+          "median": 0.81,
+          "min": 0.77,
+          "max": 0.83,
+          "count": 243
+        },
+        {
+          "year": 2013,
+          "mean": 0.8491176470588235,
+          "median": 0.8533333333333334,
+          "min": 0.8133333333333334,
+          "max": 0.88,
+          "count": 238
+        },
+        {
+          "year": 2014,
+          "mean": 0.8865578231292518,
+          "median": 0.8833333333333333,
+          "min": 0.8533333333333334,
+          "max": 0.9133333333333333,
+          "count": 245
+        },
+        {
+          "year": 2015,
+          "mean": 0.8762978142076503,
+          "median": 0.89,
+          "min": 0.8166666666666667,
+          "max": 0.9133333333333333,
+          "count": 244
+        },
+        {
+          "year": 2016,
+          "mean": 0.844275956284153,
+          "median": 0.87,
+          "min": 0.79,
+          "max": 0.8933333333333333,
+          "count": 244
+        },
+        {
+          "year": 2017,
+          "mean": 0.8776229508196722,
+          "median": 0.8733333333333333,
+          "min": 0.8533333333333334,
+          "max": 0.9,
+          "count": 244
+        },
+        {
+          "year": 2018,
+          "mean": 0.8763923182441701,
+          "median": 0.8766666666666667,
+          "min": 0.87,
+          "max": 0.8866666666666667,
+          "count": 243
+        },
+        {
+          "year": 2019,
+          "mean": 0.897622950819672,
+          "median": 0.8966666666666666,
+          "min": 0.8833333333333333,
+          "max": 0.9133333333333333,
+          "count": 244
+        },
+        {
+          "year": 2020,
+          "mean": 0.8917009602194788,
+          "median": 0.89,
+          "min": 0.8833333333333333,
+          "max": 0.9066666666666666,
+          "count": 243
+        },
+        {
+          "year": 2021,
+          "mean": 0.908724279835391,
+          "median": 0.91,
+          "min": 0.8933333333333333,
+          "max": 0.93,
+          "count": 243
+        },
+        {
+          "year": 2022,
+          "mean": 0.9179752066115703,
+          "median": 0.9166666666666666,
+          "min": 0.9,
+          "max": 0.9366666666666666,
+          "count": 242
+        },
+        {
+          "year": 2023,
+          "mean": 0.9495592286501376,
+          "median": 0.95,
+          "min": 0.9333333333333333,
+          "max": 0.9666666666666667,
+          "count": 242
+        },
+        {
+          "year": 2024,
+          "mean": 0.9666115702479339,
+          "median": 0.97,
+          "min": 0.9466666666666667,
+          "max": 0.9833333333333333,
+          "count": 242
+        },
+        {
+          "year": 2025,
+          "mean": 0.9855829903978052,
+          "median": 0.9866666666666667,
+          "min": 0.9733333333333334,
+          "max": 0.9966666666666667,
+          "count": 243
+        }
+      ],
+      "reason_code_top": [
+        [
+          "OK",
+          1174824
+        ],
+        [
+          "INSUFFICIENT_HISTORY",
+          142553
+        ],
+        [
+          "HISTORY_GAP",
+          36493
+        ],
+        [
+          "MISSING_ANNOUNCE",
+          31524
+        ]
+      ]
+    }
+  },
+  "pit_revision_audit": {
+    "available_time_present": "PASS",
+    "wall_clock_precision": "PARTIAL",
+    "not_report_period_as_available": "PASS",
+    "not_report_period_as_available_note": "available_time 来自 announce 挂接；非 report_period_end 直接替代",
+    "restatement_visible_replay": "PASS",
+    "forbid_later_revision_backfill": "PASS",
+    "forbid_future_fill_historical_gaps": "PASS"
+  },
+  "anomaly_counts": {
+    "duplicate_keys": 0,
+    "value_inf": 0,
+    "announce_before_period_end_n": 548,
+    "abs_value_gt5_n": 48762,
+    "ni_ttm_abs_median": 126985898.1,
+    "unit_cny_yuan_plausible": true,
+    "reason_code_top": {
+      "": 420781,
+      "OK": 209067,
+      "NORMAL_GROWTH": 169280,
+      "INCOMPUTABLE_TTM_GAP": 81156,
+      "MISSING_ANNOUNCE": 77316,
+      "INSUFFICIENT_HISTORY": 61177,
+      "NEGATIVE_NI": 37306,
+      "CONTINUED_LOSS": 25840,
+      "MISSING_LAG_SQ": 22713,
+      "PROFIT_TO_LOSS": 22308,
+      "INCOMPUTABLE_SQ_DIFF": 18093,
+      "LOSS_TO_PROFIT": 17976,
+      "INCOMPUTABLE_AVG_ASSETS": 11470,
+      "HISTORY_GAP": 6176,
+      "NEAR_ZERO_NI": 2113,
+      "LOW_BASE": 210,
+      "INCOMPUTABLE_ASSET_FLOOR": 14
+    }
+  },
+  "persistence_diagnostics": {
+    "n_rows": 295749,
+    "regression_status_counts": {
+      "INCOMPUTABLE": 86682,
+      "OK": 209067
+    },
+    "incomputable_reason_counts": {
+      "MISSING_ANNOUNCE": 19329,
+      "INSUFFICIENT_HISTORY": 61177,
+      "": 209067,
+      "HISTORY_GAP": 6176
+    },
+    "n_valid_pairs_describe": {
+      "min": 0,
+      "p50": 11.0,
+      "mean": 8.222421715711635,
+      "max": 11
+    }
+  },
+  "obs_summary": {
+    "eq_accruals_ratio": {
+      "n_rows_latest": 295749,
+      "n_finite": 230100,
+      "n_main_ranking": 230100,
+      "period_min": "1990-12-31",
+      "period_max": "2026-03-31",
+      "available_min": "1900-01-01 16:00:00+00:00",
+      "available_max": "2026-06-06 16:00:00+00:00"
+    },
+    "eq_ocf_to_net_profit": {
+      "n_rows_latest": 295749,
+      "n_finite": 227987,
+      "n_main_ranking": 190681,
+      "period_min": "1990-12-31",
+      "period_max": "2026-03-31",
+      "available_min": "1900-01-01 16:00:00+00:00",
+      "available_max": "2026-06-06 16:00:00+00:00"
+    },
+    "eq_net_profit_yoy": {
+      "n_rows_latest": 295749,
+      "n_finite": 235614,
+      "n_main_ranking": 169280,
+      "period_min": "1990-12-31",
+      "period_max": "2026-03-31",
+      "available_min": "1900-01-01 16:00:00+00:00",
+      "available_max": "2026-06-06 16:00:00+00:00"
+    },
+    "eq_earnings_persistence": {
+      "n_rows_latest": 295749,
+      "n_finite": 209067,
+      "n_main_ranking": 209067,
+      "period_min": "1990-12-31",
+      "period_max": "2026-03-31",
+      "available_min": "1900-01-01 16:00:00+00:00",
+      "available_max": "2026-06-06 16:00:00+00:00"
+    }
+  },
+  "ic_computed": false,
+  "checks": {
+    "spec_frozen": "PASS",
+    "factor_calculation_authorized": "PASS",
+    "data_quality_audit_authorized": "PASS",
+    "no_ic_computed": "PASS",
+    "no_training_backtest_search": "PASS",
+    "no_composite_score": "PASS",
+    "pit_available_time_gate": "PASS",
+    "restatement_replay": "PASS",
+    "protected_packages_unchanged": "PASS",
+    "forward_unchanged": "PASS",
+    "forbid_end_assets_fallback": "PASS",
+    "forbid_rho_substitute": "PASS",
+    "coverage_thresholds_applied": "PASS"
+  },
+  "integrity_protected_packages_match": true,
+  "artifacts": [
+    "CHATGPT_RELAY.md",
+    "Earnings_Quality_Factor_Materialization_v1.md",
+    "REPORT.md",
+    "WORKER_RETURN.json",
+    "_pre_integrity.json",
+    "_run_log.txt",
+    "anomaly_counts.json",
+    "anomaly_detail_sample_eq_accruals_ratio.csv",
+    "anomaly_detail_sample_eq_earnings_persistence.csv",
+    "anomaly_detail_sample_eq_net_profit_yoy.csv",
+    "anomaly_detail_sample_eq_ocf_to_net_profit.csv",
+    "compute_config.json",
+    "coverage_by_year_eq_accruals_ratio.csv",
+    "coverage_by_year_eq_earnings_persistence.csv",
+    "coverage_by_year_eq_net_profit_yoy.csv",
+    "coverage_by_year_eq_ocf_to_net_profit.csv",
+    "coverage_daily_all_factors.csv",
+    "coverage_daily_eq_accruals_ratio.csv",
+    "coverage_daily_eq_earnings_persistence.csv",
+    "coverage_daily_eq_net_profit_yoy.csv",
+    "coverage_daily_eq_ocf_to_net_profit.csv",
+    "coverage_eq_accruals_ratio.json",
+    "coverage_eq_earnings_persistence.json",
+    "coverage_eq_net_profit_yoy.json",
+    "coverage_eq_ocf_to_net_profit.json",
+    "coverage_industry_year_eq_accruals_ratio.csv",
+    "coverage_industry_year_eq_earnings_persistence.csv",
+    "coverage_industry_year_eq_net_profit_yoy.csv",
+    "coverage_industry_year_eq_ocf_to_net_profit.csv",
+    "eq_accruals_ratio_latest.csv",
+    "eq_earnings_persistence_latest.csv",
+    "eq_net_profit_yoy_latest.csv",
+    "eq_ocf_to_net_profit_latest.csv",
+    "factors_observations_all_revisions.parquet",
+    "factors_observations_latest_revision.parquet",
+    "gate.json",
+    "missing_announce_slices_eq_accruals_ratio.csv",
+    "missing_announce_slices_eq_earnings_persistence.csv",
+    "missing_announce_slices_eq_net_profit_yoy.csv",
+    "missing_announce_slices_eq_ocf_to_net_profit.csv",
+    "persistence_pair_diagnostics.json",
+    "pit_revision_audit.json",
+    "run_earnings_quality_factor_materialization_v1.py",
+    "sha256sums.json"
+  ],
+  "final_verdict": "FAIL",
+  "note": "物化+数据质量验收；≠ Alpha PASS；未算 IC/收益；等待 ChatGPT 审核"
+}

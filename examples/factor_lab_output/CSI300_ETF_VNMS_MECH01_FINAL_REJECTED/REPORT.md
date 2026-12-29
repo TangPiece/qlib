@@ -1,0 +1,23 @@
+# CSI300_ETF_VNMS_MECH01_FINAL_REJECTED
+
+## 状态
+- 裁决：FINAL_REJECTED / VNMS_MECH01_FINAL_REJECTED
+- 历史 Gate：FAIL
+- 只归档，不重跑，不改规则，不跑 200k
+- Paper=NO；Live=NO；Forward 未改：True
+- 已关闭 ETF 包未改：True
+- 独立 OOS：否
+
+## 冻结结论
+- M1 100k 年化 -0.04486782979742465
+- M1 100k 最大回撤 -0.5697122038635194
+- M1 100k Sharpe -0.23875887856410888
+- M1 完整回合 43
+- G2 M1 vs C1：FAIL
+- G2 M1 vs C0：FAIL
+
+## 冻结哈希
+- HIST gate.json：ff5ea335a4d383f5613ce35d47c4a4fdeb426792cfa1c5e3a7caf768751a789a
+- HIST REPORT.md：127c86cc049e6fad06aafa795032e78a6c71d655f2d7fd17cc1bc6ddbc3acb73
+- HIST summary.json：ad64066291681963de9787e53892c46f977a92db21b3abdbab1851018e19a71b
+- Forward 指纹：cbe7db78b7815ad74af1dd8e1b25c819715fc5b876842f62d6a9c828a97eef2c

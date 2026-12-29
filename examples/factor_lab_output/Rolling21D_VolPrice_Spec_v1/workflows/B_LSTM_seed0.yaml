@@ -1,0 +1,342 @@
+qlib_init:
+  provider_uri: ~/.qlib/qlib_data/cn_data
+  region: cn
+  exp_manager:
+    class: MLflowExpManager
+    module_path: qlib.workflow.expm
+    kwargs:
+      uri: file:/Users/900game/Desktop/ai/qlib/examples/factor_lab_output/Rolling21D_VolPrice_Spec_v1/mlruns
+      default_exp_name: Rolling21D_VolPrice_v1
+task:
+  model:
+    class: LSTMFullEval
+    module_path: /Users/900game/Desktop/ai/qlib/examples/factor_lab_output/Rolling21D_VolPrice_Spec_v1/research_models.py
+    kwargs:
+      d_feat: 6
+      hidden_size: 64
+      num_layers: 2
+      dropout: 0.0
+      n_epochs: 200
+      lr: 0.001
+      early_stop: 20
+      batch_size: 800
+      metric: loss
+      loss: mse
+      optimizer: adam
+      GPU: 0
+      torch_num_threads: 4
+      seed: 0
+  dataset:
+    class: DatasetH
+    kwargs:
+      handler:
+        class: DataHandlerLP
+        kwargs:
+          data_loader:
+            class: QlibDataLoader
+            kwargs:
+              config:
+                feature:
+                - - Ref($open, 20) / $close
+                  - Ref($open, 19) / $close
+                  - Ref($open, 18) / $close
+                  - Ref($open, 17) / $close
+                  - Ref($open, 16) / $close
+                  - Ref($open, 15) / $close
+                  - Ref($open, 14) / $close
+                  - Ref($open, 13) / $close
+                  - Ref($open, 12) / $close
+                  - Ref($open, 11) / $close
+                  - Ref($open, 10) / $close
+                  - Ref($open, 9) / $close
+                  - Ref($open, 8) / $close
+                  - Ref($open, 7) / $close
+                  - Ref($open, 6) / $close
+                  - Ref($open, 5) / $close
+                  - Ref($open, 4) / $close
+                  - Ref($open, 3) / $close
+                  - Ref($open, 2) / $close
+                  - Ref($open, 1) / $close
+                  - $open / $close
+                  - Ref($high, 20) / $close
+                  - Ref($high, 19) / $close
+                  - Ref($high, 18) / $close
+                  - Ref($high, 17) / $close
+                  - Ref($high, 16) / $close
+                  - Ref($high, 15) / $close
+                  - Ref($high, 14) / $close
+                  - Ref($high, 13) / $close
+                  - Ref($high, 12) / $close
+                  - Ref($high, 11) / $close
+                  - Ref($high, 10) / $close
+                  - Ref($high, 9) / $close
+                  - Ref($high, 8) / $close
+                  - Ref($high, 7) / $close
+                  - Ref($high, 6) / $close
+                  - Ref($high, 5) / $close
+                  - Ref($high, 4) / $close
+                  - Ref($high, 3) / $close
+                  - Ref($high, 2) / $close
+                  - Ref($high, 1) / $close
+                  - $high / $close
+                  - Ref($low, 20) / $close
+                  - Ref($low, 19) / $close
+                  - Ref($low, 18) / $close
+                  - Ref($low, 17) / $close
+                  - Ref($low, 16) / $close
+                  - Ref($low, 15) / $close
+                  - Ref($low, 14) / $close
+                  - Ref($low, 13) / $close
+                  - Ref($low, 12) / $close
+                  - Ref($low, 11) / $close
+                  - Ref($low, 10) / $close
+                  - Ref($low, 9) / $close
+                  - Ref($low, 8) / $close
+                  - Ref($low, 7) / $close
+                  - Ref($low, 6) / $close
+                  - Ref($low, 5) / $close
+                  - Ref($low, 4) / $close
+                  - Ref($low, 3) / $close
+                  - Ref($low, 2) / $close
+                  - Ref($low, 1) / $close
+                  - $low / $close
+                  - Ref($close, 20) / $close
+                  - Ref($close, 19) / $close
+                  - Ref($close, 18) / $close
+                  - Ref($close, 17) / $close
+                  - Ref($close, 16) / $close
+                  - Ref($close, 15) / $close
+                  - Ref($close, 14) / $close
+                  - Ref($close, 13) / $close
+                  - Ref($close, 12) / $close
+                  - Ref($close, 11) / $close
+                  - Ref($close, 10) / $close
+                  - Ref($close, 9) / $close
+                  - Ref($close, 8) / $close
+                  - Ref($close, 7) / $close
+                  - Ref($close, 6) / $close
+                  - Ref($close, 5) / $close
+                  - Ref($close, 4) / $close
+                  - Ref($close, 3) / $close
+                  - Ref($close, 2) / $close
+                  - Ref($close, 1) / $close
+                  - $close / $close
+                  - Ref($volume, 20) / $volume
+                  - Ref($volume, 19) / $volume
+                  - Ref($volume, 18) / $volume
+                  - Ref($volume, 17) / $volume
+                  - Ref($volume, 16) / $volume
+                  - Ref($volume, 15) / $volume
+                  - Ref($volume, 14) / $volume
+                  - Ref($volume, 13) / $volume
+                  - Ref($volume, 12) / $volume
+                  - Ref($volume, 11) / $volume
+                  - Ref($volume, 10) / $volume
+                  - Ref($volume, 9) / $volume
+                  - Ref($volume, 8) / $volume
+                  - Ref($volume, 7) / $volume
+                  - Ref($volume, 6) / $volume
+                  - Ref($volume, 5) / $volume
+                  - Ref($volume, 4) / $volume
+                  - Ref($volume, 3) / $volume
+                  - Ref($volume, 2) / $volume
+                  - Ref($volume, 1) / $volume
+                  - $volume / $volume
+                  - Ref($amount, 20) / $amount
+                  - Ref($amount, 19) / $amount
+                  - Ref($amount, 18) / $amount
+                  - Ref($amount, 17) / $amount
+                  - Ref($amount, 16) / $amount
+                  - Ref($amount, 15) / $amount
+                  - Ref($amount, 14) / $amount
+                  - Ref($amount, 13) / $amount
+                  - Ref($amount, 12) / $amount
+                  - Ref($amount, 11) / $amount
+                  - Ref($amount, 10) / $amount
+                  - Ref($amount, 9) / $amount
+                  - Ref($amount, 8) / $amount
+                  - Ref($amount, 7) / $amount
+                  - Ref($amount, 6) / $amount
+                  - Ref($amount, 5) / $amount
+                  - Ref($amount, 4) / $amount
+                  - Ref($amount, 3) / $amount
+                  - Ref($amount, 2) / $amount
+                  - Ref($amount, 1) / $amount
+                  - $amount / $amount
+                - - OPEN_L20
+                  - OPEN_L19
+                  - OPEN_L18
+                  - OPEN_L17
+                  - OPEN_L16
+                  - OPEN_L15
+                  - OPEN_L14
+                  - OPEN_L13
+                  - OPEN_L12
+                  - OPEN_L11
+                  - OPEN_L10
+                  - OPEN_L09
+                  - OPEN_L08
+                  - OPEN_L07
+                  - OPEN_L06
+                  - OPEN_L05
+                  - OPEN_L04
+                  - OPEN_L03
+                  - OPEN_L02
+                  - OPEN_L01
+                  - OPEN_L00
+                  - HIGH_L20
+                  - HIGH_L19
+                  - HIGH_L18
+                  - HIGH_L17
+                  - HIGH_L16
+                  - HIGH_L15
+                  - HIGH_L14
+                  - HIGH_L13
+                  - HIGH_L12
+                  - HIGH_L11
+                  - HIGH_L10
+                  - HIGH_L09
+                  - HIGH_L08
+                  - HIGH_L07
+                  - HIGH_L06
+                  - HIGH_L05
+                  - HIGH_L04
+                  - HIGH_L03
+                  - HIGH_L02
+                  - HIGH_L01
+                  - HIGH_L00
+                  - LOW_L20
+                  - LOW_L19
+                  - LOW_L18
+                  - LOW_L17
+                  - LOW_L16
+                  - LOW_L15
+                  - LOW_L14
+                  - LOW_L13
+                  - LOW_L12
+                  - LOW_L11
+                  - LOW_L10
+                  - LOW_L09
+                  - LOW_L08
+                  - LOW_L07
+                  - LOW_L06
+                  - LOW_L05
+                  - LOW_L04
+                  - LOW_L03
+                  - LOW_L02
+                  - LOW_L01
+                  - LOW_L00
+                  - CLOSE_L20
+                  - CLOSE_L19
+                  - CLOSE_L18
+                  - CLOSE_L17
+                  - CLOSE_L16
+                  - CLOSE_L15
+                  - CLOSE_L14
+                  - CLOSE_L13
+                  - CLOSE_L12
+                  - CLOSE_L11
+                  - CLOSE_L10
+                  - CLOSE_L09
+                  - CLOSE_L08
+                  - CLOSE_L07
+                  - CLOSE_L06
+                  - CLOSE_L05
+                  - CLOSE_L04
+                  - CLOSE_L03
+                  - CLOSE_L02
+                  - CLOSE_L01
+                  - CLOSE_L00
+                  - VOLUME_L20
+                  - VOLUME_L19
+                  - VOLUME_L18
+                  - VOLUME_L17
+                  - VOLUME_L16
+                  - VOLUME_L15
+                  - VOLUME_L14
+                  - VOLUME_L13
+                  - VOLUME_L12
+                  - VOLUME_L11
+                  - VOLUME_L10
+                  - VOLUME_L09
+                  - VOLUME_L08
+                  - VOLUME_L07
+                  - VOLUME_L06
+                  - VOLUME_L05
+                  - VOLUME_L04
+                  - VOLUME_L03
+                  - VOLUME_L02
+                  - VOLUME_L01
+                  - VOLUME_L00
+                  - AMOUNT_L20
+                  - AMOUNT_L19
+                  - AMOUNT_L18
+                  - AMOUNT_L17
+                  - AMOUNT_L16
+                  - AMOUNT_L15
+                  - AMOUNT_L14
+                  - AMOUNT_L13
+                  - AMOUNT_L12
+                  - AMOUNT_L11
+                  - AMOUNT_L10
+                  - AMOUNT_L09
+                  - AMOUNT_L08
+                  - AMOUNT_L07
+                  - AMOUNT_L06
+                  - AMOUNT_L05
+                  - AMOUNT_L04
+                  - AMOUNT_L03
+                  - AMOUNT_L02
+                  - AMOUNT_L01
+                  - AMOUNT_L00
+                label:
+                - - Ref($close, -21) / Ref($open, -1) - 1
+                - - LABEL0
+            module_path: qlib.data.dataset.loader
+          end_time: '2026-12-18'
+          infer_processors:
+          - class: RobustZScoreNorm
+            kwargs:
+              clip_outlier: true
+              fields_group: feature
+              fit_end_time: '2021-12-02'
+              fit_start_time: '2017-01-03'
+          instruments:
+            filter_pipe:
+            - filter_end_time: null
+              filter_start_time: null
+              filter_type: ExpressionDFilter
+              keep: false
+              rule_expression: (Count($open, 21) + Count($high, 21) + Count($low,
+                21) + Count($close, 21) + Count($volume, 21) + Count($amount, 21)
+                + Count($vwap, 21)) >= 147
+            market: csi300
+          learn_processors:
+          - class: DropnaLabel
+          - class: CSRankNorm
+            kwargs:
+              fields_group: label
+          start_time: '2017-01-03'
+        module_path: qlib.data.dataset.handler
+      segments:
+        test:
+        - '2023-01-03'
+        - '2026-11-19'
+        train:
+        - '2017-01-03'
+        - '2021-12-02'
+        valid:
+        - '2022-01-04'
+        - '2022-12-01'
+    module_path: qlib.data.dataset
+  record:
+  - class: SignalRecord
+    module_path: qlib.workflow.record_temp
+    kwargs:
+      model: <MODEL>
+      dataset: <DATASET>
+  - class: SigAnaRecord
+    module_path: qlib.workflow.record_temp
+    kwargs:
+      ana_long_short: false
+      ann_scaler: 252

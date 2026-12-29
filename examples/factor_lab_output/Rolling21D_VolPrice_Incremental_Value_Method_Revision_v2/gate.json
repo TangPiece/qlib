@@ -1,0 +1,90 @@
+{
+  "package": "Rolling21D_VolPrice_Incremental_Value_Method_Revision_v2",
+  "INCREMENTAL_VALUE_METHOD_REVISION_STATUS": "COMPLETED_METHOD_NOT_QUALIFIED",
+  "ORIGINAL_G2": "REJECTED",
+  "REAL_OOS_INCREMENTAL_METRICS_COMPUTED": false,
+  "ALPHA_EVALUATION_UNCHANGED": true,
+  "INCREMENTAL_VALUE_PROTOCOL_FREEZE_APPROVED": false,
+  "INCREMENTAL_VALUE_EXECUTION_AUTHORIZED": false,
+  "PAPER": "NO",
+  "LIVE": "NO",
+  "EP_FORWARD": "UNCHANGED",
+  "PRODUCTION_DB": "UNCHANGED",
+  "PRODUCTION_PAGE": "UNCHANGED",
+  "COLLECTORS": "UNCHANGED",
+  "checks": {
+    "implementation_checks": "PASS",
+    "pre_registered_qualify_rule": "every null scenario point FPR <= 0.05",
+    "qualified_candidates": [],
+    "null_scenarios": 15,
+    "alt_scenarios": 4,
+    "reps_null": 200,
+    "reps_alt": 100
+  },
+  "key_numbers": {
+    "M0_delta_r2_max_null_fpr_all_rules": 1.0,
+    "linear_conditioning_M1_M2_M3_M6_max_null_fpr": 1.0,
+    "linear_conditioning_worst_scenario": "N06a_nonlinear_quad_weak",
+    "M4_cubic_insample": {
+      "AGG_MED": [
+        0.585,
+        "N06c_nonlinear_relu"
+      ],
+      "AGG_ENS": [
+        0.995,
+        "N06c_nonlinear_relu"
+      ],
+      "AGG_ALL5": [
+        0.09,
+        "N06c_nonlinear_relu"
+      ]
+    },
+    "M5_cubic_crossfit": {
+      "AGG_MED": [
+        0.83,
+        "N06c_nonlinear_relu"
+      ],
+      "AGG_ENS": [
+        1.0,
+        "N06c_nonlinear_relu"
+      ],
+      "AGG_ALL5": [
+        0.275,
+        "N06c_nonlinear_relu"
+      ]
+    },
+    "nw_t_sd_independent": [
+      1.035,
+      1.044
+    ],
+    "nw_t_sd_overlapping_label_ts": [
+      1.128,
+      1.165
+    ],
+    "nw_two_sided_5pct_empirical_level_ts": [
+      0.074,
+      0.107
+    ],
+    "seed_ge4_positive_share_null_N11": 0.325
+  },
+  "evidence": [
+    "METHOD_REVISION_V2.md",
+    "IV_METHOD_SIM_V2.json",
+    "iv_methods_v2.py",
+    "iv_method_sim_v2.py",
+    "sim_v2.log",
+    "IV_METHOD_REVISION_V2_MANIFEST.json"
+  ],
+  "state_freeze_reply_15": {
+    "M1_M2_M3_M6": "REJECTED",
+    "M4_M5": "NOT_QUALIFIED",
+    "AGG_MED": "NOT_QUALIFIED",
+    "AGG_ENS": "NOT_QUALIFIED",
+    "AGG_ALL5": "NOT_QUALIFIED",
+    "INCREMENTAL_VALUE_METHOD_QUALIFIED": false,
+    "INCREMENTAL_VALUE_PHASE_STATUS": "RESEARCH_BLOCKED_BY_METHOD_QUALIFICATION",
+    "state_freeze_report": "INCREMENTAL_VALUE_STATE_FREEZE.md",
+    "state_freeze_report_sha256": "0344c1683d3ea80a40865f8e731aadafa5e50cf690ad48b787b7f4237bf959e7",
+    "pre_freeze_gate_sha256": "26bd4139e79f61b5c17bcaa8d1407ac1513baa5dc234c790d53b04548a5678e3"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "gate": "CSI300_ETF_MA_FILTER_EXPLORATION_2017_2026_FROZEN_V1",
+  "status": "FAIL",
+  "d0": "PASS",
+  "checks": {
+    "D0": true,
+    "G1": true,
+    "G2": true,
+    "G3": false,
+    "G4": true,
+    "FORWARD": true
+  },
+  "paper": false,
+  "live": false,
+  "forward_unchanged": true,
+  "v1_untouched": true,
+  "v2_untouched": true,
+  "ma560_untouched": true,
+  "g5": "NOT_MET",
+  "independent_oos": false,
+  "strategy_run": true,
+  "m1_oos_100k_annual_return": -0.011797148069406016,
+  "b0_oos_100k_annual_return": 0.030977567038173337,
+  "b1_oos_annual_return": 0.00685417674214106,
+  "m1_oos_100k_max_drawdown": -0.12846156544571896,
+  "b0_oos_100k_max_drawdown": -0.22546098590071995,
+  "m1_oos_100k_sharpe": -0.07763496432018131,
+  "m1_oos_100k_target_changes": 50,
+  "m1_oos_100k_n_trades": 50,
+  "g1_reasons": []
+}

@@ -1,0 +1,26 @@
+{
+  "gate": "CSI300_ETF_VNMS_MECH01_STATIC_AUDIT_v1",
+  "spec": "SPEC-510300-VNMS-MECH-01",
+  "status": "PASS",
+  "static_audit": "PASS",
+  "strategy_run": false,
+  "backtest_authorized": false,
+  "nav_computed": false,
+  "paper": false,
+  "live": false,
+  "forward_unchanged": true,
+  "independent_oos": false,
+  "tradable": false,
+  "checks": {
+    "DATA": true,
+    "FEATURES": true,
+    "STATE_MACHINE": true,
+    "SIGNALS": true,
+    "CONTROLS": true,
+    "CLOSED_UNTOUCHED": true,
+    "FORWARD": true,
+    "NO_NAV": true,
+    "NO_BACKTEST": true
+  },
+  "note": "静态审计只核对数据、特征和状态机。未计算净值，未跑回测。"
+}

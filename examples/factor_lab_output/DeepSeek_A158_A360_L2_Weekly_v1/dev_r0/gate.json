@@ -1,0 +1,368 @@
+{
+  "package": "DeepSeek_A158_A360_L2_Weekly_v1",
+  "mode": "dev",
+  "tag": "dev_r0",
+  "params": {
+    "fusion_weights": [
+      0.4,
+      0.3,
+      0.3
+    ],
+    "lambda": 0.5,
+    "deadzone": 0.0005,
+    "train_window": 1000
+  },
+  "paper": "NO",
+  "live": "NO",
+  "forward_unchanged": true,
+  "verdict": "FAIL",
+  "verdict_note": "开发集结果不作最终判定",
+  "gates": {
+    "S1_rank_ic_neutral_mean_ge_0.020": true,
+    "S2_icir_ge_0.30": true,
+    "S3_ic_pos_ratio_ge_0.55": true,
+    "S4_ls_mean_ge_0.0025": true,
+    "S5_ls_sharpe_ge_0.8": true,
+    "P1_annual_excess_ge_0.03": true,
+    "P2_ir_ge_0.50": true,
+    "P3_te_le_0.06": true,
+    "P4_neutral_sharpe_ge_0.70": true,
+    "P5_neutral_mdd_le_0.20": true,
+    "P6_monthly_winrate_ge_0.55": true,
+    "P7_turnover_le_3.00": false
+  },
+  "signal_full": {
+    "S1_rank_ic_neutral_mean": 0.08711162412035786,
+    "S2_icir_x_sqrt_252_5": 4.29929877494942,
+    "S3_ic_positive_ratio": 0.7638004246284501,
+    "S4_ls_mean_per_period": 0.010658620449545568,
+    "S5_ls_sharpe_sqrt_252_5": 2.25830342238098,
+    "S5_ls_sharpe_sqrt52_ref": 2.2938694438082683,
+    "ic_days": 1884,
+    "ls_periods": 377,
+    "rank_ic_raw_mean": 0.09036343651377685
+  },
+  "portfolio_full": {
+    "n_days": 1889,
+    "annual_return": 0.10628225636144117,
+    "benchmark_annual_return": 0.04693352107220772,
+    "P1_annual_excess": 0.05668816032220647,
+    "P2_info_ratio": 1.9260531240146788,
+    "P3_tracking_error": 0.029432293229817705,
+    "P6_monthly_excess_winrate": 0.6736842105263158,
+    "annual_vol": 0.23989292963248293,
+    "nav_end": 2.132163624409573,
+    "benchmark_end": 1.4103088997942217,
+    "n_months": 95,
+    "abs_sharpe": 0.4430403869103857,
+    "abs_max_drawdown": 0.4060170669534865,
+    "neutral_annual_return": 0.053031290654332874,
+    "neutral_annual_vol": 0.029432293229817722,
+    "P4_neutral_sharpe": 1.80180627585645,
+    "P5_neutral_max_drawdown": 0.047829252952067636,
+    "neutral_nav_end": 1.4730602828345114,
+    "turnover_sum_over_years_ref": 4.7670020197502145,
+    "P7_mean_period_buy_x52": 4.804172152882765,
+    "P7_incl_first_ref": 4.928772203233803
+  },
+  "dev_ref_vs_self_benchmark": {
+    "n_days": 1889,
+    "annual_return": 0.10628225636144117,
+    "benchmark_annual_return": 0.06679249628418016,
+    "P1_annual_excess": 0.03701728331874321,
+    "P2_info_ratio": 1.2052136882948443,
+    "P3_tracking_error": 0.03071429048496442,
+    "P6_monthly_excess_winrate": 0.631578947368421,
+    "annual_vol": 0.23989292963248293,
+    "nav_end": 2.132163624409573,
+    "benchmark_end": 1.6236342851698746,
+    "n_months": 95,
+    "abs_sharpe": 0.4430403869103857,
+    "abs_max_drawdown": 0.4060170669534865,
+    "neutral_annual_return": 0.032280521979628496,
+    "neutral_annual_vol": 0.030714290484964428,
+    "P4_neutral_sharpe": 1.0509935756266544,
+    "P5_neutral_max_drawdown": 0.06564579085148592,
+    "neutral_nav_end": 1.268902469843706,
+    "turnover_sum_over_years_ref": 4.7670020197502145,
+    "P7_mean_period_buy_x52": 4.804172152882765,
+    "P7_incl_first_ref": 4.928772203233803
+  },
+  "pool": "PIT 中证1000",
+  "eval_window": [
+    "2019-01-25",
+    "2026-11-12"
+  ],
+  "first_signal": "2019-01-24",
+  "last_signal": "2026-10-30",
+  "benchmark": "中证1000 价格指数（不含股息，与组合含分红口径不一致，仅作参考）",
+  "self_benchmark_price": "后复权收盘（含分红）",
+  "n_signal_dates": 377,
+  "n_retrain": 95,
+  "D1_yearly": "yearly.csv",
+  "D2_branch_signal": {
+    "fused": {
+      "S1_rank_ic_neutral_mean": 0.08711162412035786,
+      "S2_icir_x_sqrt_252_5": 4.29929877494942,
+      "S3_ic_positive_ratio": 0.7638004246284501,
+      "S4_ls_mean_per_period": 0.010658620449545568,
+      "S5_ls_sharpe_sqrt_252_5": 2.25830342238098,
+      "S5_ls_sharpe_sqrt52_ref": 2.2938694438082683,
+      "ic_days": 1884,
+      "ls_periods": 377,
+      "rank_ic_raw_mean": 0.09036343651377685
+    },
+    "M1": {
+      "S1_rank_ic_neutral_mean": 0.08462892960595679,
+      "S2_icir_x_sqrt_252_5": 4.37974842606968,
+      "S3_ic_positive_ratio": 0.7653927813163482,
+      "S4_ls_mean_per_period": 0.010872178312066147,
+      "S5_ls_sharpe_sqrt_252_5": 2.3293543561550027,
+      "S5_ls_sharpe_sqrt52_ref": 2.3660393587643553,
+      "ic_days": 1884,
+      "ls_periods": 377,
+      "rank_ic_raw_mean": 0.08785560948937024
+    },
+    "M2": {
+      "S1_rank_ic_neutral_mean": 0.08388971279304101,
+      "S2_icir_x_sqrt_252_5": 4.360844736890115,
+      "S3_ic_positive_ratio": 0.7611464968152867,
+      "S4_ls_mean_per_period": 0.010250984490561598,
+      "S5_ls_sharpe_sqrt_252_5": 2.267282724872626,
+      "S5_ls_sharpe_sqrt52_ref": 2.3029901613381485,
+      "ic_days": 1884,
+      "ls_periods": 377,
+      "rank_ic_raw_mean": 0.08678109329992384
+    },
+    "M3": {
+      "S1_rank_ic_neutral_mean": 0.08077013393769222,
+      "S2_icir_x_sqrt_252_5": 3.814996708853373,
+      "S3_ic_positive_ratio": 0.75,
+      "S4_ls_mean_per_period": 0.009850078284664983,
+      "S5_ls_sharpe_sqrt_252_5": 2.1033805807684853,
+      "S5_ls_sharpe_sqrt52_ref": 2.136506722306402,
+      "ic_days": 1884,
+      "ls_periods": 377,
+      "rank_ic_raw_mean": 0.08435968508367273
+    }
+  },
+  "D3_top20_gain_share": {
+    "M1": {
+      "l2_intraday_return_std": 0.05229489418949928,
+      "l2_trade_amount_median": 0.049466502875651,
+      "l2_trade_amount_hhi": 0.034760739071488876,
+      "l2_active_sell_amount": 0.028221120468685666,
+      "IMIN60": 0.024066605922503915,
+      "QTLD60": 0.02363120202659822,
+      "l2_vwap_deviation": 0.019830092262449934,
+      "l2_close_amount_ratio": 0.017860307900796294,
+      "VWAP0": 0.017747318035325102,
+      "l2_top5_trade_amount_ratio": 0.016104705162879093,
+      "IMIN30": 0.01444473623739961,
+      "l2_intraday_amount_cv": 0.014133183317541657,
+      "IMIN20": 0.014072315293852599,
+      "l2_trade_count_imbalance_ratio": 0.013232341749689182,
+      "l2_trade_amount": 0.012286716077945264,
+      "CORR30": 0.012186462287099208,
+      "l2_spread_mean": 0.011847661275121558,
+      "QTLU5": 0.011416365700578647,
+      "ROC20": 0.011350113791441793,
+      "MIN60": 0.009982535735706389
+    },
+    "M2": {
+      "l2_trade_amount_median": 0.06715287517986122,
+      "l2_intraday_return_std": 0.06164686743145498,
+      "l2_trade_amount_hhi": 0.04453195753067304,
+      "l2_active_sell_amount": 0.03437235174180121,
+      "VWAP0": 0.025863009973971812,
+      "l2_vwap_deviation": 0.02481756285687081,
+      "l2_close_amount_ratio": 0.02477875805174146,
+      "l2_top5_trade_amount_ratio": 0.022528980691243032,
+      "l2_intraday_amount_cv": 0.020486959324625496,
+      "l2_trade_count_imbalance_ratio": 0.017674006483875737,
+      "l2_spread_mean": 0.016298051619800805,
+      "l2_trade_amount": 0.012935074367846371,
+      "HIGH0": 0.01085672960413725,
+      "l2_bid_cancel_rate": 0.010343117973689909,
+      "l2_trade_amount_std": 0.010276731395895772,
+      "CLOSE1": 0.009626968320634586,
+      "l2_trade_amount_mean": 0.00931072926645624,
+      "l2_open_amount_ratio": 0.009286138142402,
+      "l2_ask_cancel_rate": 0.008542635062879519,
+      "LOW40": 0.00804089018091511
+    },
+    "M3": {
+      "l2_intraday_return_std": 0.10003179069694314,
+      "l2_trade_amount_median": 0.08101364217920057,
+      "l2_vwap_deviation": 0.07113402132182793,
+      "l2_trade_amount_hhi": 0.053079796575635496,
+      "l2_active_sell_amount": 0.04236325845706169,
+      "l2_trade_amount": 0.033530628100309476,
+      "l2_close_amount_ratio": 0.029991408916536313,
+      "l2_intraday_amount_cv": 0.028021945798059316,
+      "l2_spread_mean": 0.02683926300109827,
+      "l2_top5_trade_amount_ratio": 0.025882275717347074,
+      "l2_open_amount_ratio": 0.018603457042551792,
+      "l2_trade_amount_mean": 0.018049707599495445,
+      "l2_bid_cancel_rate": 0.015924060468617683,
+      "l2_trade_count_imbalance_ratio": 0.015914745042117474,
+      "l2_depth_amount_ratio": 0.013080854585444912,
+      "l2_trade_amount_std": 0.011999475020927367,
+      "l2_bid_cancel_amount": 0.011645396721224738,
+      "l2_spread_std": 0.0113959983588454,
+      "l2_ask_cancel_rate": 0.011214300513743643,
+      "l2_intraday_max_drawdown": 0.011048975023109519
+    }
+  },
+  "D4_industry_exposure": "NA（无 PIT 行业字段）",
+  "D5_mcap_expo_vs_pool_mean": 0.23581995266959493,
+  "D5_mcap_expo_vs_bench_weighted": 0.0013109320513260616,
+  "D6_execution": {
+    "new_build": 5956,
+    "adj_trade": 65908,
+    "deadzone_skip": 275070,
+    "forced_sell_orders": 4956,
+    "forced_sell_t1": 4650,
+    "forced_sell_delayed": 298,
+    "forced_sell_cancelled": 2,
+    "rebal_buy_filled": 49953,
+    "rebal_sell_filled": 32102,
+    "untradable_skip": 84,
+    "lot_zero_skip": 13511,
+    "cash_scaled_periods": 105,
+    "no_signal_dates": 0,
+    "ca_skip": 0,
+    "reinvest_trigger_periods": 52,
+    "reinvest_no_gap_periods": 0
+  },
+  "D6_k_cash_mean": 0.9866252961459558,
+  "D7_active_share_daily_mean": 0.20816102235474984,
+  "D8_deadzone_skip_ratio_mean": 0.8007090083361749,
+  "D9_eligible_mean": 920.2519893899204,
+  "D9_avg_holdings": 923.6199047114876,
+  "D10_cash_weight_daily_mean": 0.009687236336815619,
+  "D11_untradable_weight_period_mean": 0.0024407149904228944,
+  "D12_reinvest_trigger_periods": 52,
+  "D12_R_mean_when_triggered": 0.00487802393169552,
+  "D12_allocated_after_scale_mean_when_triggered": 0.004875847635473078,
+  "D13_target_expo_neutral_z_mean": -0.002991528371402075,
+  "D13_target_expo_raw_z_mean": -0.04735845518950989,
+  "D14_target_active_share_mean": 0.20180857885419443,
+  "D15_turnover_composition": {
+    "buy_per_period_mean_over_eq_excl_first": {
+      "adj": 0.08066791008203601,
+      "new": 0.011278795962905973,
+      "reinvest": 0.0004412199720342624
+    },
+    "sell_amount_total": {
+      "forced": 734515715.6662911,
+      "rebal": 5164658560.67399
+    },
+    "buy_amount_total": {
+      "adj": 5163040600.022716,
+      "new": 792162062.7492477,
+      "reinvest": 31461832.96050368
+    }
+  },
+  "D16_modification_record": "第 0 轮默认规格",
+  "D17": {
+    "run_started": "2026-12-22T16:26:31",
+    "spec_version": "DeepSeek_A158_A360_L2_Weekly_v1 FROZEN_SPEC + Q1–Q6 + L2 变换分类冻结",
+    "first_build_date": "2019-01-25"
+  },
+  "D18_l2": {
+    "kept_n": 100,
+    "dropped": [],
+    "valid_field_count_quantiles": {
+      "0.0": 0.0,
+      "0.01": 94.0,
+      "0.05": 95.0,
+      "0.25": 98.0,
+      "0.5": 100.0
+    },
+    "share_rows_lt30": 0.0002942055301445744,
+    "coverage_table": "l2_screen_coverage.csv（包级）"
+  },
+  "D19_runtime": {
+    "M1": {
+      "threads": 8,
+      "deterministic": true,
+      "force_row_wise": true,
+      "seconds_total": 2942.4,
+      "seconds_per_model_median": 27.3,
+      "maxrss_gb": 6.478872576,
+      "n_models": 95,
+      "n_skipped": 0,
+      "best_iter_median": 129.0,
+      "first_train_window": {
+        "train_first": "2017-01-03",
+        "train_last": "2018-10-29",
+        "val_first": "2018-11-06",
+        "val_last": "2019-01-16"
+      }
+    },
+    "M2": {
+      "threads": 8,
+      "deterministic": true,
+      "force_row_wise": true,
+      "seconds_total": 5045.4,
+      "seconds_per_model_median": 48.8,
+      "maxrss_gb": 7.157088256,
+      "n_models": 95,
+      "n_skipped": 0,
+      "best_iter_median": 113.0,
+      "first_train_window": {
+        "train_first": "2017-01-03",
+        "train_last": "2018-10-29",
+        "val_first": "2018-11-06",
+        "val_last": "2019-01-16"
+      }
+    },
+    "M3": {
+      "threads": 8,
+      "deterministic": true,
+      "force_row_wise": true,
+      "seconds_total": 854.7,
+      "seconds_per_model_median": 8.5,
+      "maxrss_gb": 7.157088256,
+      "n_models": 95,
+      "n_skipped": 0,
+      "best_iter_median": 112.0,
+      "first_train_window": {
+        "train_first": "2017-01-03",
+        "train_last": "2018-10-29",
+        "val_first": "2018-11-06",
+        "val_last": "2019-01-16"
+      }
+    }
+  },
+  "D19_alpha_check": {
+    "a158": {
+      "kind": "a158",
+      "n_points": 1000,
+      "n_compared_finite": 1000,
+      "both_nan": 0,
+      "nan_mismatch": 0,
+      "max_abs_err": 0.0,
+      "pass": true,
+      "recompute_start": "2016-01-04（与缓存计算起点不同）",
+      "rows_written": 2105011
+    },
+    "a360": {
+      "kind": "a360",
+      "n_points": 1000,
+      "n_compared_finite": 995,
+      "both_nan": 5,
+      "nan_mismatch": 0,
+      "max_abs_err": 0.0,
+      "pass": true,
+      "recompute_start": "2016-01-04（与缓存计算起点不同）",
+      "rows_written": 2105011
+    }
+  },
+  "D20_truncation": {
+    "truncated_trades": 0,
+    "truncated_cross_sections": 0,
+    "note": "最后信号日 T+6 开盘不晚于截止日；IC 只算到最后可实现日"
+  }
+}

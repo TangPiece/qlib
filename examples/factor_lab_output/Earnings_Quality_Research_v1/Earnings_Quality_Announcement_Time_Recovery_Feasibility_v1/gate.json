@@ -1,0 +1,110 @@
+{
+  "package": "Earnings_Quality_Announcement_Time_Recovery_Feasibility_v1",
+  "parent": "Earnings_Quality_Research_v1",
+  "status": "DIAGNOSIS_COMPLETE",
+  "stage": "ANNOUNCEMENT_TIME_RECOVERY_FEASIBILITY",
+  "generated_at_utc": "2026-12-08T17:21:23.711455+00:00",
+  "paper": "NO",
+  "live": "NO",
+  "authorizations": {
+    "recovery_feasibility_audit_authorized": true,
+    "modify_available_time_authorized": false,
+    "modify_pit_authorized": false,
+    "modify_spec_authorized": false,
+    "rematerialize_authorized": false,
+    "ic_authorized": false,
+    "training_authorized": false,
+    "backtest_authorized": false,
+    "parameter_search_authorized": false,
+    "paper_authorized": false,
+    "live_authorized": false
+  },
+  "era_recoverability": {
+    "2007_2009": "NOT_RECOVERABLE",
+    "2010_2015": "PARTIALLY_RECOVERABLE",
+    "2016_2020": "PARTIALLY_RECOVERABLE",
+    "2021_2025": "PARTIALLY_RECOVERABLE"
+  },
+  "recommendation": {
+    "primary": "C",
+    "companion": [
+      "D"
+    ],
+    "summary_zh": "推荐 C：终止依赖不可恢复首发公告时间的当前历史 PIT 因子研究路径；并行启动 D 前瞻采集。A 在引入独立源前不可行；B 在本地严格意义下无『可验证年份』，仅可作后续另议的操作性截断窗。"
+  },
+  "checks": {
+    "local_inventory": "PASS",
+    "candidate_sources_evaluated": "PASS",
+    "sample_crosscheck_row_level": "PASS",
+    "independent_truth": "UNVERIFIABLE",
+    "four_eras_labeled": "PASS",
+    "options_A_B_C_D_compared": "PASS",
+    "spec_not_modified": "PASS",
+    "materialization_not_overwritten": "PASS",
+    "no_rematerialize_ic_train_backtest": "PASS",
+    "forward_unchanged": "PASS",
+    "did_not_pretend_available_time_fixed": "PASS"
+  },
+  "key_numbers": {
+    "announce_n_rows": 581550,
+    "announce_n_instruments": 5768,
+    "fy2009_r0_n": 2511,
+    "fy2009_r0_lag_median": 455.0,
+    "fy2009_r0_gt365_share": 0.951015531660693,
+    "disclosure_ledger_n_files": 5891,
+    "disclosure_ledger_year_min": 2014,
+    "disclosure_ledger_pre2014_files": 0,
+    "post2014_avail_eq_ledger_orig_rate": 0.9915038232795242,
+    "post2014_crosscheck_n": 3531,
+    "sample_crosscheck_n": 434,
+    "sample_instruments_n": 48,
+    "announcement_ledger_empty": true,
+    "csmar_first_announce_present": false,
+    "materialization_core_hash_match": true,
+    "eras_fully_recoverable_n": 0,
+    "recommended_option": "C"
+  },
+  "materialization_hash_check": {
+    "sha256sums_present": true,
+    "checked_files": 42,
+    "core_mismatch_n": 0,
+    "core_mismatches": [],
+    "non_core_mismatches": [
+      {
+        "file": "WORKER_RETURN.json",
+        "expected": "d4a2d5c10caad40794913d2d4fb44eac4497314812a8176ec39d430fec6ac674",
+        "got": "dc8b206d272ee17916b66130867451df3c2f4a648673286f6363a6224356632a"
+      },
+      {
+        "file": "_run_log.txt",
+        "expected": "72bf4ca6c0352b2caefbfcb9719cf8241484330ca61e08f8a1089d39f47c7acb",
+        "got": "0155319a847b7e6df9275e897d45402ad8ed0401ba14d25fc426c8752c3f08a0"
+      }
+    ],
+    "match": true,
+    "audit_did_not_write_materialization": true
+  },
+  "root_cause": "本地无可验证、独立于东财 NOTICE→available_time 映射的历史首发公告日源；disclosure_ledger 仅自 2014 且与 EM 近乎同源；CSMAR 无首发日；2007–2009 NOT_RECOVERABLE。",
+  "blockers": [],
+  "pit_capability": {
+    "generated_at_utc": "2026-12-08T17:21:23.634273+00:00",
+    "date_level_asof_pit": {
+      "capability": "PARTIAL_OPERATIONAL",
+      "detail": "当前与候选本地源均为日期级；可做交易日 as-of（date→UTC16）。但 2006–2009 日期本身不可信，日期级 PIT 会系统性错误。",
+      "forbidden_claim": "不得把日期级精度描述为盘中公告时刻"
+    },
+    "timestamp_level_asof_pit": {
+      "capability": "NOT_AVAILABLE_LOCALLY",
+      "detail": "EM/CSMAR/ledger 均无可靠盘中墙钟；publish≡available 不证明墙钟"
+    },
+    "historical_revision_replay": {
+      "capability": "PARTIAL",
+      "detail": "staging 有 revision=0/1；CSMAR 更正日可贡献 r1。但 r0 首发错误时，修订回放建立在错误基线上。"
+    },
+    "first_vs_correction_distinction": {
+      "capability": "NOMINAL_ONLY_PRE_2010_UNRELIABLE",
+      "detail": "字段结构可区分；2010 前 NOTICE 语义常非首发 → 区分失败"
+    }
+  },
+  "note": "诊断包；不修复数据；不改判 Materialization FAIL；不授权 Alpha/IC。"
+}

@@ -285,6 +285,41 @@
     font-size: 0.86rem;
     line-height: 1.5;
   }
+  /* 非训练策略说明：训练模型页保持 hidden，不占位 */
+  #strategyBrief {
+    margin: 0 1.5rem 0.85rem;
+    padding: 0.75rem 1rem 0.85rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  #strategyBrief h2 {
+    margin: 0 0 0.4rem;
+    font-size: 0.95rem;
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+  #strategyBrief h2 .tag { color: var(--muted); font-size: 0.8rem; font-weight: 500; }
+  #strategyBrief .brief-summary { margin: 0 0 0.45rem; color: var(--text); font-size: 0.9rem; }
+  #strategyBrief ul {
+    margin: 0;
+    padding-left: 1.15rem;
+    color: var(--muted);
+    font-size: 0.84rem;
+  }
+  #strategyBrief .stage-box {
+    margin-top: 0.7rem;
+    padding: 0.6rem 0.75rem;
+    border-radius: 8px;
+    border: 1px solid rgba(230, 180, 80, 0.45);
+    background: rgba(230, 180, 80, 0.08);
+    font-size: 0.86rem;
+  }
+  #strategyBrief .stage-box strong { color: var(--accent); }
+  #strategyBrief .stage-box .stage-meta { color: var(--muted); margin-top: 0.25rem; }
+  #strategyBrief .arm-line { margin-top: 0.2rem; color: var(--muted); }
   .timing-note strong { color: var(--hold); font-weight: 560; }
   .timing-note code { color: var(--accent); font-size: 0.84rem; }
   #predictBtn {
@@ -427,6 +462,19 @@
       </thead>
       <tbody id="yearlyBody"></tbody>
     </table>
+  </div>
+</section>
+<section id="strategyBrief" hidden>
+  <h2>
+    <span id="strategyBriefTitle">策略说明</span>
+    <span class="tag" id="strategyBriefKind"></span>
+  </h2>
+  <p class="brief-summary" id="strategyBriefSummary"></p>
+  <ul id="strategyBriefLines"></ul>
+  <div class="stage-box" id="strategyStageBox" hidden>
+    <div id="strategyStageLead"></div>
+    <div class="stage-meta" id="strategyStageMeta"></div>
+    <div class="arm-line" id="strategyStageArms"></div>
   </div>
 </section>
 <div class="controls">
@@ -725,10 +773,151 @@
         + dateHtml + "。日频包通常要等成交日收盘后才有，缺当日行情时本页可能显示 0 买卖（仓位结转），那是复盘缺数，不是「当日无信号」。";
     }
 
+    /** 非训练策略说明：训练模型不展示。切换策略按当前选择日标出正在用的子策略。 */
+    let strategyBrief = null;
+
+    function escapeHtml(text) {
+      return String(text == null ? "" : text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function fmtRegimeNum(v) {
+      if (v == null || v === "" || Number.isNaN(Number(v))) return "—";
+      return Number(v).toFixed(4);
+    }
+
+    /** 选择日是成交日：取最后一条 exec_date <= asof 的决策；日志之后可叠 live_signal。 */
+    function resolveStrategyStage(asof) {
+      if (!strategyBrief || !strategyBrief.switches) return null;
+      const decisions = strategyBrief.decisions || [];
+      const live = strategyBrief.live_stage;
+      let current = null;
+      let upcoming = null;
+      for (let i = 0; i < decisions.length; i++) {
+        const row = decisions[i];
+        if (String(row.exec_date || "") <= asof) current = row;
+        else { upcoming = row; break; }
+      }
+      let source = "decision_log";
+      if (live && live.exec_date && String(live.exec_date) <= asof) {
+        const liveSig = String(live.signal_date || "");
+        const curSig = String((current && current.signal_date) || "");
+        if (!current || liveSig > curSig) {
+          current = live;
+          source = "live_signal";
+        }
+      }
+      if (!current) {
+        return {
+          pending: true,
+          selected_strategy: upcoming && upcoming.selected_strategy,
+          signal_date: upcoming && upcoming.signal_date,
+          exec_date: upcoming && upcoming.exec_date,
+          source: upcoming ? "decision_log" : "none",
+          index_mom_63d: upcoming && upcoming.index_mom_63d,
+          index_vol_63d: upcoming && upcoming.index_vol_63d,
+          index_vol_252d: upcoming && upcoming.index_vol_252d,
+          regime_window_missing: !!(upcoming && upcoming.regime_window_missing),
+        };
+      }
+      return {
+        pending: false,
+        selected_strategy: current.selected_strategy,
+        signal_date: current.signal_date,
+        exec_date: current.exec_date,
+        source: source,
+        index_mom_63d: current.index_mom_63d,
+        index_vol_63d: current.index_vol_63d,
+        index_vol_252d: current.index_vol_252d,
+        regime_window_missing: !!current.regime_window_missing,
+      };
+    }
+
+    function renderStrategyBrief(asof) {
+      const sec = document.getElementById("strategyBrief");
+      if (!sec) return;
+      if (!strategyBrief || !strategyBrief.show) {
+        sec.hidden = true;
+        return;
+      }
+      sec.hidden = false;
+      document.getElementById("strategyBriefTitle").textContent = strategyBrief.title || "策略说明";
+      document.getElementById("strategyBriefKind").textContent =
+        (strategyBrief.kind_label || "") + " · 非 Qlib 训练模型";
+      document.getElementById("strategyBriefSummary").textContent = strategyBrief.summary || "";
+      const lines = strategyBrief.lines || [];
+      document.getElementById("strategyBriefLines").innerHTML = lines.map(
+        (line) => "<li>" + escapeHtml(line) + "</li>"
+      ).join("");
+      const box = document.getElementById("strategyStageBox");
+      if (!strategyBrief.switches) {
+        box.hidden = true;
+        return;
+      }
+      box.hidden = false;
+      const arms = strategyBrief.arms || {};
+      const armHtml = ["A", "B"].map((key) => {
+        const arm = arms[key] || {};
+        return key + " = " + escapeHtml(arm.name || key) + "：" + escapeHtml(arm.detail || "");
+      }).join("<br/>");
+      document.getElementById("strategyStageArms").innerHTML =
+        "切换规则：" + escapeHtml(strategyBrief.switch_rule || "") + "<br/>" + armHtml;
+      if (!strategyBrief.decision_log_ok) {
+        document.getElementById("strategyStageLead").innerHTML =
+          "当前阶段<strong>不可验证</strong>：缺少本策略自己的决策日志。";
+        document.getElementById("strategyStageMeta").textContent = "";
+        return;
+      }
+      const stage = resolveStrategyStage(asof);
+      const selected = (stage && stage.selected_strategy) || "—";
+      const arm = arms[selected] || {};
+      const armName = arm.name || selected;
+      if (stage && stage.pending) {
+        document.getElementById("strategyStageLead").innerHTML =
+          "当前选择日 <strong>" + escapeHtml(asof) + "</strong> 尚未进入首期执行；"
+          + "下一执行日 <strong>" + escapeHtml(stage.exec_date || "—") + "</strong> 起使用 "
+          + "<strong>" + escapeHtml(selected) + " · " + escapeHtml(armName) + "</strong>。";
+      } else {
+        document.getElementById("strategyStageLead").innerHTML =
+          "当前选择日 <strong>" + escapeHtml(asof) + "</strong> 处于本期阶段，使用 "
+          + "<strong>" + escapeHtml(selected) + " · " + escapeHtml(armName) + "</strong>。";
+      }
+      const src = (stage && stage.source === "live_signal") ? "来源：最近一次本策略预测" : "来源：本策略冻结决策日志";
+      document.getElementById("strategyStageMeta").textContent =
+        "本期信号日 " + ((stage && stage.signal_date) || "—")
+        + " · 执行日 " + ((stage && stage.exec_date) || "—")
+        + " · mom63 " + fmtRegimeNum(stage && stage.index_mom_63d)
+        + " · vol63 " + fmtRegimeNum(stage && stage.index_vol_63d)
+        + " · vol252 " + fmtRegimeNum(stage && stage.index_vol_252d)
+        + (stage && stage.regime_window_missing ? " · 窗口缺失，按规则用 A" : "")
+        + " · " + src;
+    }
+
+    async function loadStrategyBrief() {
+      strategyBrief = null;
+      const exp = data.exp_name;
+      if (!exp) {
+        renderStrategyBrief("");
+        return;
+      }
+      try {
+        const res = await fetch("/api/strategy_brief?exp_name=" + encodeURIComponent(exp));
+        const body = await res.json();
+        if (!res.ok) throw new Error(body.error || ("HTTP " + res.status));
+        strategyBrief = body;
+      } catch (_) {
+        strategyBrief = null;
+      }
+    }
+
     function render() {
       const day = data.days[idx];
       const signalDate = idx > 0 ? dates[idx - 1] : "（首日无上一交易日）";
       renderTimingLead(day, signalDate);
+      renderStrategyBrief(day.date);
       document.getElementById("dateInput").value = day.date;
       document.getElementById("dateSelect").value = day.date;
       document.getElementById("cash").textContent = fmt(day.cash, 2);
@@ -784,14 +973,25 @@
     function renderMetrics() {
       const m = data.metrics || {};
       const ewc = (m.port && m.port.excess_with_cost) || {};
+      // 研究导出可标 drawdown_kind=account，卡片改成账户净值回撤；旧 EP 文件保持超额口径。
+      const accountDd = m.drawdown_kind === "account";
+      const ddLabel = accountDd ? "账户净值最大回撤" : "最大回撤(含成本)";
+      const ddTitle = accountDd
+        ? "账户净值从高点回落，与组合报告 account_max_drawdown 相同"
+        : "超额日收益累加曲线的回撤，与 port_analysis 相同";
+      // 非训练策略：ic_na 表示截面 IC 按口径不适用（如 CTA 仅 4 只 ETF），显示原因而不是空缺；
+      // ic_definition 是回填口径说明，悬停可见。训练模型两字段都没有，保持原样。
+      const icNa = m.ic_na ? String(m.ic_na) : "";
+      const icTitle = icNa ? escapeHtml(icNa) : (m.ic_definition ? escapeHtml(String(m.ic_definition)) : "");
+      const icVal = (v) => (icNa ? "不适用" : fmtNum(v, 4));
       const cards = [
-        ["IC", fmtNum(m.IC, 4), ""],
-        ["ICIR", fmtNum(m.ICIR, 4), ""],
-        ["Rank IC", fmtNum(m["Rank IC"], 4), ""],
-        ["Rank ICIR", fmtNum(m["Rank ICIR"], 4), ""],
+        ["IC", icVal(m.IC), icTitle],
+        ["ICIR", icVal(m.ICIR), icTitle],
+        ["Rank IC", icVal(m["Rank IC"]), icTitle],
+        ["Rank ICIR", icVal(m["Rank ICIR"]), icTitle],
         ["超额年化(含成本)", fmtPct(ewc.annualized_return), "qlib 口径：日均超额 × 238"],
         ["IR(含成本)", fmtNum(ewc.information_ratio, 4), ""],
-        ["最大回撤(含成本)", fmtPct(ewc.max_drawdown), "超额日收益累加曲线的回撤，与 port_analysis 相同"],
+        [ddLabel, fmtPct(ewc.max_drawdown), ddTitle],
       ];
       document.getElementById("metricsRow").innerHTML = cards.map(([label, value, title]) =>
         '<div class="metric"' + (title ? ' title="' + title + '"' : '') + '><div class="label">' + label + '</div><div class="value">' + value + '</div></div>'
@@ -1378,6 +1578,16 @@
       return tip;
     }
 
+    /** 三腿诊断组合禁止下一交易日预测。 */
+    function diagnosticPredictBlocked() {
+      const sid = String((data && data.strategy_id) || (strategyBrief && strategyBrief.strategy_id) || "");
+      return sid === "triple_sleeve_diagnostic" || sid === "triple_sleeve_2006_diagnostic";
+    }
+
+    function diagnosticPredictReason() {
+      return "DIAGNOSTIC_ONLY：399101 PIT 仍 FAIL，正式 HIST 仍为 FAIL，不提供下一交易日预测。";
+    }
+
     /** 预测：本地有 tip 即可预测下一交易日；写入：本地末日≥建议执行日 */
     function refreshApplyBookBtn() {
       const applyBtn = document.getElementById("applyBookBtn");
@@ -1391,6 +1601,12 @@
       if (jobBusy) {
         applyTitle = "任务进行中…";
         predTitle = "任务进行中…";
+      } else if (diagnosticPredictBlocked()) {
+        // 三腿诊断只展示历史持仓，不生成下一交易日名单。
+        predOk = false;
+        applyOk = false;
+        predTitle = diagnosticPredictReason();
+        applyTitle = diagnosticPredictReason();
       } else if (!calendarLatest) {
         applyTitle = "正在读取本地行情日历";
         predTitle = "正在读取本地行情日历";
@@ -1426,6 +1642,18 @@
       if (predBtn) {
         predBtn.disabled = !predOk;
         predBtn.title = predTitle;
+      }
+      // 诊断组合打开持仓页就写明不能预测，避免点下去只看到失败码。
+      if (!jobBusy && diagnosticPredictBlocked()) {
+        const section = document.getElementById("liveSignalSection");
+        const note = document.getElementById("liveSignalNote");
+        const st = document.getElementById("livePredictStatus");
+        if (section) section.hidden = false;
+        if (note) note.textContent = "";
+        if (st) {
+          st.hidden = false;
+          st.textContent = diagnosticPredictReason();
+        }
       }
       const verifyBtn = document.getElementById("verifyBtn");
       if (verifyBtn) {
@@ -1636,6 +1864,11 @@
         document.getElementById("liveSignalSection").hidden = false;
         return;
       }
+      if (diagnosticPredictBlocked()) {
+        document.getElementById("liveSignalSection").hidden = false;
+        setJobBusy(false, diagnosticPredictReason());
+        return;
+      }
       document.getElementById("liveSignalSection").hidden = false;
       setJobBusy(true, "正在启动预测…");
       try {
@@ -1686,6 +1919,10 @@
         setJobBusy(false, "当前 JSON 缺少 exp_name，无法写入持仓");
         return;
       }
+      if (diagnosticPredictBlocked()) {
+        setJobBusy(false, diagnosticPredictReason());
+        return;
+      }
       document.getElementById("liveSignalSection").hidden = false;
       setJobBusy(true, "正在写入持仓…");
       try {
@@ -1709,6 +1946,7 @@
     mergeLiveBook(await fetchLiveBook(), latestLiveSig);
     syncDatesFromDays();
     await fillLiveBookDays();
+    await loadStrategyBrief();
     idx = defaultIndex();
     render();
     loadCalendarLatest();

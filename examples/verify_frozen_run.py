@@ -754,6 +754,7 @@ def _summarize_portana(report: Any, port_name: Optional[str], report_name: Optio
         part_cost = cost.reindex(part_ret.index).fillna(0.0)
         part_ex = part_ret - part_bench
         part_ex_cost = part_ret - part_bench - part_cost
+        # return_std 供收益-信号脱节检测使用，只读计算，不回写 mlruns
         yearly.append(
             {
                 "year": int(year),
@@ -763,6 +764,7 @@ def _summarize_portana(report: Any, port_name: Optional[str], report_name: Optio
                 "annualized_excess_with_cost": _risk_dict(part_ex_cost)["annualized_return"],
                 "cum_excess_with_cost": _num(part_ex_cost.sum()),
                 "cum_cost": _num(part_cost.sum()),
+                "return_std": _num(part_ret.dropna().std()),
                 "n_days": int(part_ret.dropna().shape[0]),
             }
         )
@@ -962,6 +964,8 @@ def _render_md(report: Dict[str, Any]) -> str:
                 f"- 状态：{anomaly.get('status')}",
                 f"- 非通过标记：{anomaly.get('n_flags')}",
                 f"- 源文件未改：{anomaly.get('source_unchanged')}",
+                f"- 规则 sha256：{anomaly.get('rules_sha256')}",
+                f"- 规则摘要：{anomaly.get('rules_profile')}",
                 "- 模型表现异常不是数据错误。明细见 anomaly/anomaly_summary.md。",
                 "",
             ]
@@ -1617,7 +1621,16 @@ def run(exp_name: str, recorder_id: Optional[str], provider_uri: str, out_root: 
         if positions_name:
             source_paths[positions_name] = root / positions_name
     source_before = anomaly_screen._hash_map(source_paths)
-    industry_path = _EXAMPLES / "console" / "data" / "ref" / "csi300_sw_l1_industry_intervals.parquet"
+    # TopK / label horizon 来自冻结 config；读不到就让异常模块用持仓回退
+    run_config = _load_object(recorder, "config")
+    if not isinstance(run_config, dict):
+        run_config = None
+    strategy_context = anomaly_screen.resolve_strategy_context(config=run_config, holdings=holdings)
+    thresholds = anomaly_screen.resolve_thresholds(strategy_context)
+    industry_path = anomaly_screen.pick_industry_path(
+        _EXAMPLES / "console" / "data" / "ref" / "csi300_sw_l1_industry_intervals.parquet",
+        _EXAMPLES,
+    )
     anomaly_result = anomaly_screen.screen(
         pred=pred,
         label=label,
@@ -1632,6 +1645,8 @@ def run(exp_name: str, recorder_id: Optional[str], provider_uri: str, out_root: 
         dup_pred=dup_pred,
         dup_label=dup_label,
         industry_path=industry_path,
+        strategy_context=strategy_context,
+        thresholds=thresholds,
     )
     report["anomaly"] = anomaly_screen.write_anomaly(out_dir, anomaly_result, source_before, source_paths)
 

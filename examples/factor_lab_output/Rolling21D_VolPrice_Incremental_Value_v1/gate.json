@@ -1,0 +1,54 @@
+{
+  "package": "Rolling21D_VolPrice_Incremental_Value_Protocol_Design_v1",
+  "phase": "Incremental_Value_Protocol_Design",
+  "INCREMENTAL_VALUE_PROTOCOL_DESIGN_STATUS": "DESIGN_COMPLETED_WITH_BLOCKING_METHOD_FINDING_G2",
+  "INCREMENTAL_VALUE_PROTOCOL_FREEZE_APPROVED": false,
+  "INCREMENTAL_VALUE_EXECUTION_AUTHORIZED": false,
+  "ALPHA_EVALUATION_UNCHANGED": true,
+  "PAPER": "NO",
+  "LIVE": "NO",
+  "EP_FORWARD": "UNCHANGED",
+  "PRODUCTION_DB": "UNCHANGED",
+  "PRODUCTION_PAGE": "UNCHANGED",
+  "COLLECTORS": "UNCHANGED",
+  "MARKET_WATCH_V25_OBSERVATION": "PROTECTED",
+  "checks": {
+    "iv01_data_availability_audit": "PASS",
+    "g1_implementation_selftest_synthetic": "PASS",
+    "g2_as_specified_method_review": "NOT_DISCRIMINATIVE_UNDER_NULL",
+    "real_oos_delta_r2_or_cond_rank_ic_computed": false,
+    "models_trained_or_predictions_generated": false
+  },
+  "key_numbers": {
+    "common_sample_rows": 280384,
+    "signal_days": 939,
+    "daily_n_min_median_max": [
+      294,
+      299,
+      300
+    ],
+    "null_expected_daily_delta_r2_at_n299": 0.003367,
+    "g2_as_specified_null_pass_rate_all_6_null_scenarios": 1.0,
+    "cond_rank_ic_pct_rule_null_pass_rate_range_alpha_scale": [
+      0.0,
+      0.09
+    ],
+    "cond_rank_ic_pct_rule_null_pass_rate_stress_b0.25": 0.89,
+    "cond_rank_ic_nscore_rule_null_pass_rate_max": 0.02
+  },
+  "evidence": [
+    "INCREMENTAL_VALUE_PROTOCOL.md",
+    "IV_SELFTEST.json",
+    "IV_DATA_AUDIT.json",
+    "IV_DESIGN_MANIFEST.json",
+    "REPORT.md"
+  ],
+  "chatgpt_review_reply_14": {
+    "ORIGINAL_G2": "REJECTED",
+    "R_CN": "CANDIDATE",
+    "CROSS_FITTED": "REQUIRES_VALIDATION",
+    "FREEZE": "DEFERRED",
+    "REAL_OOS_INCREMENTAL_EVALUATION": "NOT_AUTHORIZED",
+    "next_package": "Rolling21D_VolPrice_Incremental_Value_Method_Revision_v2"
+  }
+}

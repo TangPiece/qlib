@@ -1,0 +1,21 @@
+{
+  "package": "DeepSeek_CTA_ETF_Trend_v2_LowVol",
+  "status": "PASS",
+  "audit_pass": true,
+  "output_checks_pass": true,
+  "oos_verdict": "可交易",
+  "oos_failed": [],
+  "mdd_improved_vs_baseline": true,
+  "note": "回撤改善",
+  "paper": "NO",
+  "live": "NO",
+  "oos": {
+    "start_equity": 1057697.9211706752,
+    "end_equity": 1546133.2428262916,
+    "total_return": 0.46179094416202426,
+    "ann_return": 0.06869781569775246,
+    "sharpe_rf0": 0.7178569269545332,
+    "max_drawdown": -0.1193796556418314,
+    "trade_count": 90
+  }
+}

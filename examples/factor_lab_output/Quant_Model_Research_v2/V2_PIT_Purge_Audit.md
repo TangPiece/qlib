@@ -1,0 +1,636 @@
+# V2 PIT & Purge Audit
+
+> 2026-12-08T21:25:23
+
+## 规则
+
+- 退出日 = calendar[pos(signal_date) + 1 + H]
+- 退出日 > 成熟截止（或超出日历）→ purge，不进入训练样本
+- 本轮全窗成熟截止 = 数据实际末日 2026-12-04
+- 不得用未来数据补历史缺失
+
+## PIT
+
+```json
+{
+  "n_trading_days": 2409,
+  "n_unique_assets_ever": 607,
+  "n_member_day_samples": 722700,
+  "daily_min": 300,
+  "daily_max": 300,
+  "daily_mean": 300.0,
+  "n_entry_events": 375,
+  "n_exit_events": 375,
+  "by_year": {
+    "2017": {
+      "n_days": 244,
+      "min_members": 300,
+      "max_members": 300,
+      "mean_members": 300.0
+    },
+    "2018": {
+      "n_days": 243,
+      "min_members": 300,
+      "max_members": 300,
+      "mean_members": 300.0
+    },
+    "2019": {
+      "n_days": 244,
+      "min_members": 300,
+      "max_members": 300,
+      "mean_members": 300.0
+    },
+    "2020": {
+      "n_days": 243,
+      "min_members": 300,
+      "max_members": 300,
+      "mean_members": 300.0
+    },
+    "2021": {
+      "n_days": 243,
+      "min_members": 300,
+      "max_members": 300,
+      "mean_members": 300.0
+    },
+    "2022": {
+      "n_days": 242,
+      "min_members": 300,
+      "max_members": 300,
+      "mean_members": 300.0
+    },
+    "2023": {
+      "n_days": 242,
+      "min_members": 300,
+      "max_members": 300,
+      "mean_members": 300.0
+    },
+    "2024": {
+      "n_days": 242,
+      "min_members": 300,
+      "max_members": 300,
+      "mean_members": 300.0
+    },
+    "2025": {
+      "n_days": 243,
+      "min_members": 300,
+      "max_members": 300,
+      "mean_members": 300.0
+    },
+    "2026": {
+      "n_days": 223,
+      "min_members": 300,
+      "max_members": 300,
+      "mean_members": 300.0
+    }
+  },
+  "pass": true,
+  "note": "PIT 来自 instruments/csi300 区间；每日 True=当日仍在成分；与 D.features span 一致"
+}
+```
+
+## 各标签 Purge（全窗）
+
+```json
+{
+  "H5": {
+    "full_window": {
+      "H": 5,
+      "maturity_cutoff": "2026-12-04",
+      "n_signal_days": 2409,
+      "n_member_samples": 722700,
+      "n_label_nan_member": 10364,
+      "n_label_finite": 712336,
+      "missing_rate_member": 0.014340666943406669,
+      "n_purged_days": 6,
+      "n_purged_finite_samples": 0,
+      "n_kept_finite_samples": 712336,
+      "last_kept_signal_date": "2026-11-26",
+      "last_kept_exit_date": "2026-12-04",
+      "first_purged_signal_date": "2026-11-27",
+      "max_kept_exit_le_cutoff": true
+    },
+    "by_year_end_cutoff": {
+      "2017": {
+        "H": 5,
+        "maturity_cutoff": "2017-12-29",
+        "n_signal_days": 244,
+        "n_member_samples": 73200,
+        "n_label_nan_member": 4465,
+        "n_label_finite": 68735,
+        "missing_rate_member": 0.060997267759562844,
+        "n_purged_days": 6,
+        "n_purged_finite_samples": 1715,
+        "n_kept_finite_samples": 67020,
+        "last_kept_signal_date": "2017-12-21",
+        "last_kept_exit_date": "2017-12-29",
+        "first_purged_signal_date": "2017-12-22",
+        "max_kept_exit_le_cutoff": true
+      },
+      "2018": {
+        "H": 5,
+        "maturity_cutoff": "2018-12-28",
+        "n_signal_days": 487,
+        "n_member_samples": 146100,
+        "n_label_nan_member": 7295,
+        "n_label_finite": 138805,
+        "missing_rate_member": 0.049931553730321696,
+        "n_purged_days": 6,
+        "n_purged_finite_samples": 1785,
+        "n_kept_finite_samples": 137020,
+        "last_kept_signal_date": "2018-12-20",
+        "last_kept_exit_date": "2018-12-28",
+        "first_purged_signal_date": "2018-12-21",
+        "max_kept_exit_le_cutoff": true
+      },
+      "2019": {
+        "H": 5,
+        "maturity_cutoff": "2019-12-31",
+        "n_signal_days": 731,
+        "n_member_samples": 219300,
+        "n_label_nan_member": 7614,
+        "n_label_finite": 211686,
+        "missing_rate_member": 0.034719562243502054,
+        "n_purged_days": 6,
+        "n_purged_finite_samples": 1798,
+        "n_kept_finite_samples": 209888,
+        "last_kept_signal_date": "2019-12-23",
+        "last_kept_exit_date": "2019-12-31",
+        "first_purged_signal_date": "2019-12-24",
+        "max_kept_exit_le_cutoff": true
+      },
+      "2020": {
+        "H": 5,
+        "maturity_cutoff": "2020-12-31",
+        "n_signal_days": 974,
+        "n_member_samples": 292200,
+        "n_label_nan_member": 7808,
+        "n_label_finite": 284392,
+        "missing_rate_member": 0.026721423682409307,
+        "n_purged_days": 6,
+        "n_purged_finite_samples": 1800,
+        "n_kept_finite_samples": 282592,
+        "last_kept_signal_date": "2020-12-23",
+        "last_kept_exit_date": "2020-12-31",
+        "first_purged_signal_date": "2020-12-24",
+        "max_kept_exit_le_cutoff": true
+      },
+      "2021": {
+        "H": 5,
+        "maturity_cutoff": "2021-12-31",
+        "n_signal_days": 1217,
+        "n_member_samples": 365100,
+        "n_label_nan_member": 7954,
+        "n_label_finite": 357146,
+        "missing_rate_member": 0.021785812106272253,
+        "n_purged_days": 6,
+        "n_purged_finite_samples": 1800,
+        "n_kept_finite_samples": 355346,
+        "last_kept_signal_date": "2021-12-23",
+        "last_kept_exit_date": "2021-12-31",
+        "first_purged_signal_date": "2021-12-24",
+        "max_kept_exit_le_cutoff": true
+      },
+      "2022": {
+        "H": 5,
+        "maturity_cutoff": "2022-12-30",
+        "n_signal_days": 1459,
+        "n_member_samples": 437700,
+        "n_label_nan_member": 8038,
+        "n_label_finite": 429662,
+        "missing_rate_member": 0.018364176376513594,
+        "n_purged_days": 6,
+        "n_purged_finite_samples": 1800,
+        "n_kept_finite_samples": 427862,
+        "last_kept_signal_date": "2022-12-22",
+        "last_kept_exit_date": "2022-12-30",
+        "first_purged_signal_date": "2022-12-23",
+        "max_kept_exit_le_cutoff": true
+      },
+      "2023": {
+        "H": 5,
+        "maturity_cutoff": "2023-12-29",
+        "n_signal_days": 1701,
+        "n_member_samples": 510300,
+        "n_label_nan_member": 8046,
+        "n_label_finite": 502254,
+        "missing_rate_member": 0.015767195767195766,
+        "n_purged_days": 6,
+        "n_purged_finite_samples": 1800,
+        "n_kept_finite_samples": 500454,
+        "last_kept_signal_date": "2023-12-21",
+        "last_kept_exit_date": "2023-12-29",
+        "first_purged_signal_date": "2023-12-22",
+        "max_kept_exit_le_cutoff": true
+      },
+      "2024": {
+        "H": 5,
+        "maturity_cutoff": "2024-12-31",
+        "n_signal_days": 1943,
+        "n_member_samples": 582900,
+        "n_label_nan_member": 8173,
+        "n_label_finite": 574727,
+        "missing_rate_member": 0.014021272945616744,
+        "n_purged_days": 6,
+        "n_purged_finite_samples": 1794,
+        "n_kept_finite_samples": 572933,
+        "last_kept_signal_date": "2024-12-23",
+        "last_kept_exit_date": "2024-12-31",
+        "first_purged_signal_date": "2024-12-24",
+        "max_kept_exit_le_cutoff": true
+      },
+      "2025": {
+        "H": 5,
+        "maturity_cutoff": "2025-12-31",
+        "n_signal_days": 2186,
+        "n_member_samples": 655800,
+        "n_label_nan_member": 8449,
+        "n_label_finite": 647351,
+        "missing_rate_member": 0.012883501067398597,
+        "n_purged_days": 6,
+        "n_purged_finite_samples": 1789,
+        "n_kept_finite_samples": 645562,
+        "last_kept_signal_date": "2025-12-23",
+        "last_kept_exit_date": "2025-12-31",
+        "first_purged_signal_date": "2025-12-24",
+        "max_kept_exit_le_cutoff": true
+      },
+      "2026": {
+        "H": 5,
+        "maturity_cutoff": "2026-12-04",
+        "n_signal_days": 2409,
+        "n_member_samples": 722700,
+        "n_label_nan_member": 10364,
+        "n_label_finite": 712336,
+        "missing_rate_member": 0.014340666943406669,
+        "n_purged_days": 6,
+        "n_purged_finite_samples": 0,
+        "n_kept_finite_samples": 712336,
+        "last_kept_signal_date": "2026-11-26",
+        "last_kept_exit_date": "2026-12-04",
+        "first_purged_signal_date": "2026-11-27",
+        "max_kept_exit_le_cutoff": true
+      }
+    }
+  },
+  "H10": {
+    "full_window": {
+      "H": 10,
+      "maturity_cutoff": "2026-12-04",
+      "n_signal_days": 2409,
+      "n_member_samples": 722700,
+      "n_label_nan_member": 12533,
+      "n_label_finite": 710167,
+      "missing_rate_member": 0.01734191227341912,
+      "n_purged_days": 11,
+      "n_purged_finite_samples": 0,
+      "n_kept_finite_samples": 710167,
+      "last_kept_signal_date": "2026-11-19",
+      "last_kept_exit_date": "2026-12-04",
+      "first_purged_signal_date": "2026-11-20",
+      "max_kept_exit_le_cutoff": true
+    },
+    "by_year_end_cutoff": {
+      "2017": {
+        "H": 10,
+        "maturity_cutoff": "2017-12-29",
+        "n_signal_days": 244,
+        "n_member_samples": 73200,
+        "n_label_nan_member": 4741,
+        "n_label_finite": 68459,
+        "missing_rate_member": 0.06476775956284153,
+        "n_purged_days": 11,
+        "n_purged_finite_samples": 3119,
+        "n_kept_finite_samples": 65340,
+        "last_kept_signal_date": "2017-12-14",
+        "last_kept_exit_date": "2017-12-29",
+        "first_purged_signal_date": "2017-12-15",
+        "max_kept_exit_le_cutoff": true
+      },
+      "2018": {
+        "H": 10,
+        "maturity_cutoff": "2018-12-28",
+        "n_signal_days": 487,
+        "n_member_samples": 146100,
+        "n_label_nan_member": 7726,
+        "n_label_finite": 138374,
+        "missing_rate_member": 0.05288158795345654,
+        "n_purged_days": 11,
+        "n_purged_finite_samples": 3270,
+        "n_kept_finite_samples": 135104,
+        "last_kept_signal_date": "2018-12-13",
+        "last_kept_exit_date": "2018-12-28",
+        "first_purged_signal_date": "2018-12-14",
+        "max_kept_exit_le_cutoff": true
+      },
+      "2019": {
+        "H": 10,
+        "maturity_cutoff": "2019-12-31",
+        "n_signal_days": 731,
+        "n_member_samples": 219300,
+        "n_label_nan_member": 8103,
+        "n_label_finite": 211197,
+        "missing_rate_member": 0.03694938440492476,
+        "n_purged_days": 11,
+        "n_purged_finite_samples": 3292,
+        "n_kept_finite_samples": 207905,
+        "last_kept_signal_date": "2019-12-16",
+        "last_kept_exit_date": "2019-12-31",
+        "first_purged_signal_date": "2019-12-17",
+        "max_kept_exit_le_cutoff": true
+      },
+      "2020": {
+        "H": 10,
+        "maturity_cutoff": "2020-12-31",
+        "n_signal_days": 974,
+        "n_member_samples": 292200,
+        "n_label_nan_member": 8322,
+        "n_label_finite": 283878,
+        "missing_rate_member": 0.028480492813141682,
+        "n_purged_days": 11,
+        "n_purged_finite_samples": 3300,
+        "n_kept_finite_samples": 280578,
+        "last_kept_signal_date": "2020-12-16",
+        "last_kept_exit_date": "2020-12-31",
+        "first_purged_signal_date": "2020-12-17",
+        "max_kept_exit_le_cutoff": true
+      },
+      "2021": {
+        "H": 10,
+        "maturity_cutoff": "2021-12-31",
+        "n_signal_days": 1217,
+        "n_member_samples": 365100,
+        "n_label_nan_member": 8496,
+        "n_label_finite": 356604,
+        "missing_rate_member": 0.023270336894001643,
+        "n_purged_days": 11,
+        "n_purged_finite_samples": 3297,
+        "n_kept_finite_samples": 353307,
+        "last_kept_signal_date": "2021-12-16",
+        "last_kept_exit_date": "2021-12-31",
+        "first_purged_signal_date": "2021-12-17",
+        "max_kept_exit_le_cutoff": true
+      },
+      "2022": {
+        "H": 10,
+        "maturity_cutoff": "2022-12-30",
+        "n_signal_days": 1459,
+        "n_member_samples": 437700,
+        "n_label_nan_member": 8594,
+        "n_label_finite": 429106,
+        "missing_rate_member": 0.019634452821567283,
+        "n_purged_days": 11,
+        "n_purged_finite_samples": 3300,
+        "n_kept_finite_samples": 425806,
+        "last_kept_signal_date": "2022-12-15",
+        "last_kept_exit_date": "2022-12-30",
+        "first_purged_signal_date": "2022-12-16",
+        "max_kept_exit_le_cutoff": true
+      },
+      "2023": {
+        "H": 10,
+        "maturity_cutoff": "2023-12-29",
+        "n_signal_days": 1701,
+        "n_member_samples": 510300,
+        "n_label_nan_member": 8602,
+        "n_label_finite": 501698,
+        "missing_rate_member": 0.016856750930825004,
+        "n_purged_days": 11,
+        "n_purged_finite_samples": 3300,
+        "n_kept_finite_samples": 498398,
+        "last_kept_signal_date": "2023-12-14",
+        "last_kept_exit_date": "2023-12-29",
+        "first_purged_signal_date": "2023-12-15",
+        "max_kept_exit_le_cutoff": true
+      },
+      "2024": {
+        "H": 10,
+        "maturity_cutoff": "2024-12-31",
+        "n_signal_days": 1943,
+        "n_member_samples": 582900,
+        "n_label_nan_member": 8769,
+        "n_label_finite": 574131,
+        "missing_rate_member": 0.015043746783324756,
+        "n_purged_days": 11,
+        "n_purged_finite_samples": 3284,
+        "n_kept_finite_samples": 570847,
+        "last_kept_signal_date": "2024-12-16",
+        "last_kept_exit_date": "2024-12-31",
+        "first_purged_signal_date": "2024-12-17",
+        "max_kept_exit_le_cutoff": true
+      },
+      "2025": {
+        "H": 10,
+        "maturity_cutoff": "2025-12-31",
+        "n_signal_days": 2186,
+        "n_member_samples": 655800,
+        "n_label_nan_member": 9096,
+        "n_label_finite": 646704,
+        "missing_rate_member": 0.013870082342177494,
+        "n_purged_days": 11,
+        "n_purged_finite_samples": 3280,
+        "n_kept_finite_samples": 643424,
+        "last_kept_signal_date": "2025-12-16",
+        "last_kept_exit_date": "2025-12-31",
+        "first_purged_signal_date": "2025-12-17",
+        "max_kept_exit_le_cutoff": true
+      },
+      "2026": {
+        "H": 10,
+        "maturity_cutoff": "2026-12-04",
+        "n_signal_days": 2409,
+        "n_member_samples": 722700,
+        "n_label_nan_member": 12533,
+        "n_label_finite": 710167,
+        "missing_rate_member": 0.01734191227341912,
+        "n_purged_days": 11,
+        "n_purged_finite_samples": 0,
+        "n_kept_finite_samples": 710167,
+        "last_kept_signal_date": "2026-11-19",
+        "last_kept_exit_date": "2026-12-04",
+        "first_purged_signal_date": "2026-11-20",
+        "max_kept_exit_le_cutoff": true
+      }
+    }
+  },
+  "H20": {
+    "full_window": {
+      "H": 20,
+      "maturity_cutoff": "2026-12-04",
+      "n_signal_days": 2409,
+      "n_member_samples": 722700,
+      "n_label_nan_member": 16234,
+      "n_label_finite": 706466,
+      "missing_rate_member": 0.02246298602462986,
+      "n_purged_days": 21,
+      "n_purged_finite_samples": 0,
+      "n_kept_finite_samples": 706466,
+      "last_kept_signal_date": "2026-11-05",
+      "last_kept_exit_date": "2026-12-04",
+      "first_purged_signal_date": "2026-11-06",
+      "max_kept_exit_le_cutoff": true
+    },
+    "by_year_end_cutoff": {
+      "2017": {
+        "H": 20,
+        "maturity_cutoff": "2017-12-29",
+        "n_signal_days": 244,
+        "n_member_samples": 73200,
+        "n_label_nan_member": 5158,
+        "n_label_finite": 68042,
+        "missing_rate_member": 0.07046448087431693,
+        "n_purged_days": 21,
+        "n_purged_finite_samples": 5920,
+        "n_kept_finite_samples": 62122,
+        "last_kept_signal_date": "2017-11-30",
+        "last_kept_exit_date": "2017-12-29",
+        "first_purged_signal_date": "2017-12-01",
+        "max_kept_exit_le_cutoff": true
+      },
+      "2018": {
+        "H": 20,
+        "maturity_cutoff": "2018-12-28",
+        "n_signal_days": 487,
+        "n_member_samples": 146100,
+        "n_label_nan_member": 8344,
+        "n_label_finite": 137756,
+        "missing_rate_member": 0.05711156741957563,
+        "n_purged_days": 21,
+        "n_purged_finite_samples": 6244,
+        "n_kept_finite_samples": 131512,
+        "last_kept_signal_date": "2018-11-29",
+        "last_kept_exit_date": "2018-12-28",
+        "first_purged_signal_date": "2018-11-30",
+        "max_kept_exit_le_cutoff": true
+      },
+      "2019": {
+        "H": 20,
+        "maturity_cutoff": "2019-12-31",
+        "n_signal_days": 731,
+        "n_member_samples": 219300,
+        "n_label_nan_member": 8730,
+        "n_label_finite": 210570,
+        "missing_rate_member": 0.03980848153214774,
+        "n_purged_days": 21,
+        "n_purged_finite_samples": 6287,
+        "n_kept_finite_samples": 204283,
+        "last_kept_signal_date": "2019-12-02",
+        "last_kept_exit_date": "2019-12-31",
+        "first_purged_signal_date": "2019-12-03",
+        "max_kept_exit_le_cutoff": true
+      },
+      "2020": {
+        "H": 20,
+        "maturity_cutoff": "2020-12-31",
+        "n_signal_days": 974,
+        "n_member_samples": 292200,
+        "n_label_nan_member": 8961,
+        "n_label_finite": 283239,
+        "missing_rate_member": 0.03066735112936345,
+        "n_purged_days": 21,
+        "n_purged_finite_samples": 6284,
+        "n_kept_finite_samples": 276955,
+        "last_kept_signal_date": "2020-12-02",
+        "last_kept_exit_date": "2020-12-31",
+        "first_purged_signal_date": "2020-12-03",
+        "max_kept_exit_le_cutoff": true
+      },
+      "2021": {
+        "H": 20,
+        "maturity_cutoff": "2021-12-31",
+        "n_signal_days": 1217,
+        "n_member_samples": 365100,
+        "n_label_nan_member": 9143,
+        "n_label_finite": 355957,
+        "missing_rate_member": 0.025042454122158313,
+        "n_purged_days": 21,
+        "n_purged_finite_samples": 6283,
+        "n_kept_finite_samples": 349674,
+        "last_kept_signal_date": "2021-12-02",
+        "last_kept_exit_date": "2021-12-31",
+        "first_purged_signal_date": "2021-12-03",
+        "max_kept_exit_le_cutoff": true
+      },
+      "2022": {
+        "H": 20,
+        "maturity_cutoff": "2022-12-30",
+        "n_signal_days": 1459,
+        "n_member_samples": 437700,
+        "n_label_nan_member": 9237,
+        "n_label_finite": 428463,
+        "missing_rate_member": 0.021103495544893762,
+        "n_purged_days": 21,
+        "n_purged_finite_samples": 6290,
+        "n_kept_finite_samples": 422173,
+        "last_kept_signal_date": "2022-12-01",
+        "last_kept_exit_date": "2022-12-30",
+        "first_purged_signal_date": "2022-12-02",
+        "max_kept_exit_le_cutoff": true
+      },
+      "2023": {
+        "H": 20,
+        "maturity_cutoff": "2023-12-29",
+        "n_signal_days": 1701,
+        "n_member_samples": 510300,
+        "n_label_nan_member": 9245,
+        "n_label_finite": 501055,
+        "missing_rate_member": 0.01811679404271997,
+        "n_purged_days": 21,
+        "n_purged_finite_samples": 6300,
+        "n_kept_finite_samples": 494755,
+        "last_kept_signal_date": "2023-11-30",
+        "last_kept_exit_date": "2023-12-29",
+        "first_purged_signal_date": "2023-12-01",
+        "max_kept_exit_le_cutoff": true
+      },
+      "2024": {
+        "H": 20,
+        "maturity_cutoff": "2024-12-31",
+        "n_signal_days": 1943,
+        "n_member_samples": 582900,
+        "n_label_nan_member": 9424,
+        "n_label_finite": 573476,
+        "missing_rate_member": 0.016167438668725338,
+        "n_purged_days": 21,
+        "n_purged_finite_samples": 6280,
+        "n_kept_finite_samples": 567196,
+        "last_kept_signal_date": "2024-12-02",
+        "last_kept_exit_date": "2024-12-31",
+        "first_purged_signal_date": "2024-12-03",
+        "max_kept_exit_le_cutoff": true
+      },
+      "2025": {
+        "H": 20,
+        "maturity_cutoff": "2025-12-31",
+        "n_signal_days": 2186,
+        "n_member_samples": 655800,
+        "n_label_nan_member": 9787,
+        "n_label_finite": 646013,
+        "missing_rate_member": 0.014923757243061908,
+        "n_purged_days": 21,
+        "n_purged_finite_samples": 6260,
+        "n_kept_finite_samples": 639753,
+        "last_kept_signal_date": "2025-12-02",
+        "last_kept_exit_date": "2025-12-31",
+        "first_purged_signal_date": "2025-12-03",
+        "max_kept_exit_le_cutoff": true
+      },
+      "2026": {
+        "H": 20,
+        "maturity_cutoff": "2026-12-04",
+        "n_signal_days": 2409,
+        "n_member_samples": 722700,
+        "n_label_nan_member": 16234,
+        "n_label_finite": 706466,
+        "missing_rate_member": 0.02246298602462986,
+        "n_purged_days": 21,
+        "n_purged_finite_samples": 0,
+        "n_kept_finite_samples": 706466,
+        "last_kept_signal_date": "2026-11-05",
+        "last_kept_exit_date": "2026-12-04",
+        "first_purged_signal_date": "2026-11-06",
+        "max_kept_exit_le_cutoff": true
+      }
+    }
+  }
+}
+```

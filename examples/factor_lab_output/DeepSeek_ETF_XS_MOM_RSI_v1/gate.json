@@ -1,0 +1,18 @@
+{
+  "verdict": "不可用于交易",
+  "checks": {
+    "oos_ann_return_ge_6pct": false,
+    "oos_max_drawdown_le_20pct": false,
+    "oos_sharpe_ge_0_7": false,
+    "oos_calmar_ge_0_3": false,
+    "oos_excess_vs_hs300_ge_0": false,
+    "oos_round_trips_ge_20": true,
+    "is_ann_gt_0": false,
+    "oos_ann_gt_0": false,
+    "main_nav_end_gt_1": false,
+    "neighborhood_at_least_1": false
+  },
+  "neighborhood_pass_count": 0,
+  "paper": "NO",
+  "live": "NO"
+}

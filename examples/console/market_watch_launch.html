@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>市场观察</title>
+  <style>body { margin: 2rem; font-family: sans-serif; background: #0f1419; color: #e7ecf1; }</style>
+</head>
+<body>
+  <p id="msg">正在打开市场观察…</p>
+  <script>
+    // 由新标签页自己请求启动 MarketWatch，再跳转到返回的地址
+    (async () => {
+      const channel = new BroadcastChannel("market-watch");
+      try {
+        const res = await fetch("/api/market-watch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        channel.postMessage({ ok: true, started: !!data.started });
+        location.replace(data.url);
+      } catch (e) {
+        const error = String(e.message || e);
+        channel.postMessage({ ok: false, error });
+        document.getElementById("msg").textContent = `市场观察打开失败：${error}`;
+        window.close();
+      }
+    })();
+  </script>
+</body>
+</html>

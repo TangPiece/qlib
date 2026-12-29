@@ -1,0 +1,165 @@
+{
+  "package": "Direction_TurningPoint_Label_Regeneration_v1",
+  "project": "Market_Stock_Direction_TurningPoint_Research_v1",
+  "parent_package": "Direction_Label_And_Data_Qualification_v1",
+  "regeneration_authorized": true,
+  "phase1_authorized": false,
+  "phase1a_authorized": false,
+  "paper": false,
+  "live": false,
+  "forward_untouched": true,
+  "parent_artifacts_untouched": true,
+  "formula_version": "sigma=Std(logret,21,ddof=1)*sqrt(21); B=1.5*sigma",
+  "sqrt21_applied": true,
+  "verdict": "PASS",
+  "parent_phase0_gate_unchanged": "CONDITIONAL",
+  "parent_phase0_gate_suggestion": "PASS",
+  "fail_reasons": [],
+  "conditional_reasons": [],
+  "r01": {
+    "code_contains_sqrt21": true,
+    "formula_version": "sigma=Std(logret,21,ddof=1)*sqrt(21); B=1.5*sigma",
+    "sqrt21_value": 4.58257569495584,
+    "market_manual_checked": 2418,
+    "market_formula_mismatch": 0,
+    "stock_sample_checked": 2000,
+    "stock_formula_mismatch": 0,
+    "all_new_rows_flag_sqrt21": true,
+    "pass": true
+  },
+  "r02": {
+    "market_n": 2418,
+    "stock_n_all_pit": 725400,
+    "stock_n_valid_t_close": 717992,
+    "market_status": {
+      "NO_CANDIDATE": 2115,
+      "REVERSAL_CONFIRMED": 188,
+      "REVERSAL_UNCONFIRMED": 94,
+      "PENDING_CANDIDATE_WINDOW": 21
+    },
+    "stock_status_valid_t_close": {
+      "NO_CANDIDATE": 614232,
+      "UNDETERMINED": 6030,
+      "REVERSAL_CONFIRMED": 57873,
+      "REVERSAL_UNCONFIRMED": 29970,
+      "NO_CLEAR_TREND": 3608,
+      "PENDING_CONFIRMATION": 17,
+      "PENDING_CANDIDATE_WINDOW": 6262
+    },
+    "market_uncomputable_reasons": {},
+    "stock_uncomputable_reasons": {
+      "missing_trend_lookback_close": 2640,
+      "missing_vol_window_close": 3390
+    },
+    "market_right_censor": 21,
+    "stock_right_censor": 6262
+  },
+  "r03": {
+    "market_trend_coverage": 1.0,
+    "market_vol_coverage": 1.0,
+    "market_candidate_coverage": 1.0,
+    "stock_trend_coverage": 0.9963230788086775,
+    "stock_vol_coverage": 0.9916015777334566,
+    "stock_candidate_coverage": 0.9915276860607253,
+    "market_confirm_observable": 1.0,
+    "stock_confirm_observable": 0.9998065103573868
+  },
+  "r04": {
+    "market_align_fail": 0,
+    "stock_align_fail": 0,
+    "pass": true
+  },
+  "r05": {
+    "market_n_status_changed": 1279,
+    "stock_n_status_changed": 387924,
+    "market_n_trigger_changed": 1446,
+    "stock_n_trigger_changed": 441850
+  },
+  "r06": {
+    "reread_market_status_mismatch": 0,
+    "reread_stock_status_mismatch": 0,
+    "regen_market_mismatch": 0,
+    "regen_stock_sample_mismatch": 0,
+    "pass": true
+  },
+  "n_market_new": 2418,
+  "n_stock_new": 725400,
+  "n_stock_barrier": 711962,
+  "data_end": "2026-12-17",
+  "runtime_sec": 35.463849,
+  "generated_at": "2026-12-18T23:35:11",
+  "parent_fingerprint_before": {
+    "market_rev": {
+      "exists": true,
+      "path": "/Users/900game/Desktop/ai/qlib/examples/factor_lab_output/Market_Stock_Direction_TurningPoint_Research_v1/Direction_Label_And_Data_Qualification_v1/labels/market_reversal_labels.parquet",
+      "size": 115463,
+      "mtime": 1797607508.7806385,
+      "sha256": "1136016a3fdc3199b6429761538852d176363cbe75d88e40c9f95f4c058cd98b"
+    },
+    "stock_rev": {
+      "exists": true,
+      "path": "/Users/900game/Desktop/ai/qlib/examples/factor_lab_output/Market_Stock_Direction_TurningPoint_Research_v1/Direction_Label_And_Data_Qualification_v1/labels/stock_reversal_labels.parquet",
+      "size": 15399248,
+      "mtime": 1797607531.595981,
+      "sha256": "799d3a075021db866ac36e63f2dbfe56f23a15a6c753c6760671079f2f8a9d73"
+    },
+    "market_dir": {
+      "exists": true,
+      "path": "/Users/900game/Desktop/ai/qlib/examples/factor_lab_output/Market_Stock_Direction_TurningPoint_Research_v1/Direction_Label_And_Data_Qualification_v1/labels/market_direction_labels.parquet",
+      "size": 428031,
+      "mtime": 1797607440.1363716,
+      "sha256": "ecf8bf9138a93a19b3f3de60ce99fb05dee93012d5432814c3411f443d9d5265"
+    },
+    "stock_dir": {
+      "exists": true,
+      "path": "/Users/900game/Desktop/ai/qlib/examples/factor_lab_output/Market_Stock_Direction_TurningPoint_Research_v1/Direction_Label_And_Data_Qualification_v1/labels/stock_direction_labels.parquet",
+      "size": 77411126,
+      "mtime": 1797607508.0358045,
+      "sha256": "f7c25bbbf42ed716294c064c0bf52d6ac8c536c4e58a52000c7e67ba3840057d"
+    },
+    "parent_gate": {
+      "exists": true,
+      "path": "/Users/900game/Desktop/ai/qlib/examples/factor_lab_output/Market_Stock_Direction_TurningPoint_Research_v1/Direction_Label_And_Data_Qualification_v1/gate.json",
+      "size": 2856,
+      "mtime": 1797607561.8963869,
+      "sha256": "cdb49c56d59726254fbb9758638def46e6efa96aab30d4120e746f49d481fd68"
+    }
+  },
+  "parent_fingerprint_after": {
+    "market_rev": {
+      "exists": true,
+      "path": "/Users/900game/Desktop/ai/qlib/examples/factor_lab_output/Market_Stock_Direction_TurningPoint_Research_v1/Direction_Label_And_Data_Qualification_v1/labels/market_reversal_labels.parquet",
+      "size": 115463,
+      "mtime": 1797607508.7806385,
+      "sha256": "1136016a3fdc3199b6429761538852d176363cbe75d88e40c9f95f4c058cd98b"
+    },
+    "stock_rev": {
+      "exists": true,
+      "path": "/Users/900game/Desktop/ai/qlib/examples/factor_lab_output/Market_Stock_Direction_TurningPoint_Research_v1/Direction_Label_And_Data_Qualification_v1/labels/stock_reversal_labels.parquet",
+      "size": 15399248,
+      "mtime": 1797607531.595981,
+      "sha256": "799d3a075021db866ac36e63f2dbfe56f23a15a6c753c6760671079f2f8a9d73"
+    },
+    "market_dir": {
+      "exists": true,
+      "path": "/Users/900game/Desktop/ai/qlib/examples/factor_lab_output/Market_Stock_Direction_TurningPoint_Research_v1/Direction_Label_And_Data_Qualification_v1/labels/market_direction_labels.parquet",
+      "size": 428031,
+      "mtime": 1797607440.1363716,
+      "sha256": "ecf8bf9138a93a19b3f3de60ce99fb05dee93012d5432814c3411f443d9d5265"
+    },
+    "stock_dir": {
+      "exists": true,
+      "path": "/Users/900game/Desktop/ai/qlib/examples/factor_lab_output/Market_Stock_Direction_TurningPoint_Research_v1/Direction_Label_And_Data_Qualification_v1/labels/stock_direction_labels.parquet",
+      "size": 77411126,
+      "mtime": 1797607508.0358045,
+      "sha256": "f7c25bbbf42ed716294c064c0bf52d6ac8c536c4e58a52000c7e67ba3840057d"
+    },
+    "parent_gate": {
+      "exists": true,
+      "path": "/Users/900game/Desktop/ai/qlib/examples/factor_lab_output/Market_Stock_Direction_TurningPoint_Research_v1/Direction_Label_And_Data_Qualification_v1/gate.json",
+      "size": 2856,
+      "mtime": 1797607561.8963869,
+      "sha256": "cdb49c56d59726254fbb9758638def46e6efa96aab30d4120e746f49d481fd68"
+    }
+  }
+}

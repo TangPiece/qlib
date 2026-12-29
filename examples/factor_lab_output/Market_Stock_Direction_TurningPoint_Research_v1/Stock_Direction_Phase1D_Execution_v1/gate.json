@@ -1,0 +1,114 @@
+{
+  "package": "Stock_Direction_Phase1D_Execution_v1",
+  "authorization": "AUTHORIZED_PHASE1D_ONLY",
+  "paper": false,
+  "live": false,
+  "forward_untouched": true,
+  "parent_labels_untouched": true,
+  "phase1a_rerun": false,
+  "additional_ml_training_authorized": false,
+  "G0": "PASS",
+  "G4": "PASS",
+  "G4_checks": {
+    "interpretation_frozen_before_fit": true,
+    "parent_labels_untouched": true,
+    "forward_untouched": true,
+    "d1_boot_saved": true,
+    "d2_boot_saved": true,
+    "no_oos_metrics": true
+  },
+  "tasks": {
+    "D1": {
+      "verdict": "CONDITIONAL",
+      "G1": "CONDITIONAL",
+      "G2": "FAIL",
+      "G3": "PASS_WITH_MODEL_DIFFERENCES",
+      "G2_reason": "NO_DEMONSTRATED_INCREMENTAL_VALUE",
+      "oos_evaluated": false,
+      "h21_valid_n": 138911,
+      "h21_metrics": {
+        "b0": {
+          "n": 138911,
+          "logloss": 0.6958363649517861,
+          "brier": 0.49866245176005863,
+          "ece": 0.05502393657098281
+        },
+        "b1": {
+          "n": 138911,
+          "logloss": 0.6953523830593729,
+          "brier": 0.49820538308859563,
+          "ece": 0.006696301923091563
+        },
+        "b2": {
+          "n": 138911,
+          "logloss": 0.7007796140741317,
+          "brier": 0.5035716637365717,
+          "ece": 0.04311730189645202
+        },
+        "b3": {
+          "n": 138911,
+          "logloss": 0.696359284220842,
+          "brier": 0.49927112547881336,
+          "ece": 0.002232594368091645
+        }
+      },
+      "G1_detail": {
+        "b1": "CONDITIONAL",
+        "b2": "FAIL",
+        "b3": "FAIL"
+      },
+      "G3_detail": {
+        "b1": "PASS",
+        "b2": "PASS",
+        "b3": "FAIL"
+      },
+      "oos_reason": "Validation 未同时满足 G0/G1/G2/G3 全部 PASS"
+    },
+    "D2": {
+      "verdict": "CONDITIONAL",
+      "G1": "CONDITIONAL",
+      "G2": "FAIL",
+      "G3": "PASS_WITH_MODEL_DIFFERENCES",
+      "G2_reason": "NO_DEMONSTRATED_INCREMENTAL_VALUE",
+      "oos_evaluated": false,
+      "h21_valid_n": 138911,
+      "h21_metrics": {
+        "b0": {
+          "n": 138911,
+          "logloss": 0.7002692695234265,
+          "brier": 0.507031596377503,
+          "ece": 0.06046827871109506
+        },
+        "b1": {
+          "n": 138911,
+          "logloss": 0.7002553514253651,
+          "brier": 0.5070142505734692,
+          "ece": 0.059808804440624974
+        },
+        "b2": {
+          "n": 138911,
+          "logloss": 0.6986693647810283,
+          "brier": 0.5054417689453414,
+          "ece": 0.053113954752803894
+        },
+        "b3": {
+          "n": 138911,
+          "logloss": 0.7012613668721139,
+          "brier": 0.5079778828040934,
+          "ece": 0.0598081866432264
+        }
+      },
+      "G1_detail": {
+        "b1": "CONDITIONAL",
+        "b2": "CONDITIONAL",
+        "b3": "FAIL"
+      },
+      "G3_detail": {
+        "b1": "PASS",
+        "b2": "PASS",
+        "b3": "FAIL"
+      },
+      "oos_reason": "Validation 未同时满足 G0/G1/G2/G3 全部 PASS"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "gate": "INCREMENTAL_OOS",
+  "package": "INCREMENTAL_LOW_VOL_21D_OOS_01",
+  "status": "PASS",
+  "veto_triggered": false,
+  "veto_reasons": [],
+  "checks": {
+    "I1_excess_increment_100k_gt_0": true,
+    "I2_excess_increment_200k_gt_0": true,
+    "I3_sharpe_increment_100k_ge_0": true,
+    "I4_sharpe_increment_200k_ge_0": true,
+    "I5_sharpe_increment_sum_gt_0": true,
+    "I6_rebalance_days_eq_46": true,
+    "I7_daily_returns_eq_956": true,
+    "I8_benchmark_missing_eq_0": true,
+    "I9_execution_compliance": true,
+    "snapshot_top10_weight": true
+  },
+  "checked_at": "2026-12-16T17:30:21",
+  "paper": false,
+  "live": false,
+  "forward_untouched": true,
+  "coverage_used_for_gate": false,
+  "candidate_recomputed": false,
+  "forward_status": "NOT_RUN"
+}

@@ -1,0 +1,117 @@
+package: LightGBM_Model_Research_v1
+frozen_by: ChatGPT 正式裁决方案 A + P0_Final_Dividend_Resolution
+phase: P1
+paper: false
+live: false
+data:
+  provider_uri: ~/.qlib/qlib_data/cn_data
+  region: cn
+  freq: day
+  universe: csi300 PIT
+  benchmark: H00300
+  benchmark_name: 沪深300全收益指数
+  benchmark_return_type: total_return
+  benchmark_price_field_for_label: $close
+  benchmark_diagnostic_only: SH000300
+  benchmark_note: 正式研究基准 H00300（中证官方 API）；SH000300 仅诊断；不覆盖 SH000300；H00300 Open 不完整故标签基准腿用
+    Close
+features:
+  handler: qlib.contrib.data.handler.Alpha158
+  n_features: 158
+  mix_others: false
+  availability: T Close
+  infer_processors: []
+  learn_processors:
+  - DropnaLabel
+  processor_note: 原始超额回归；无 CSZScoreNorm(label)；无 Winsorize
+label:
+  primary: Y_H21
+  definition_formal: Stock_adjOpen[t+22]/Open[t+1]-1 − H00300_Close[t+22]/Close[t+1]-1
+  entry: T+1
+  exit: T+22
+  aux_check_only:
+  - Y_H10
+  - Y_H42
+  task: regression
+  cs_zscore_norm_label: false
+  winsorize: false
+  stock_adjustment: 沿用现有复权 Open（含分红复权语义，见 Label_Reconciliation）
+  old_diagnostic_label: Y21_old = Stock_adjOpen − SH000300_Open（保留诊断，不覆盖旧文件）
+  benchmark: H00300
+  stock_price_type: adjusted_open
+  benchmark_price_type: close
+  alignment_status: ASYMMETRIC
+  alignment_warning: true
+  qualification:
+    research_training: allowed
+    prediction_evaluation: allowed
+    trading_qualification: requires_separate_audit
+  expr_h21: Ref($open, -22)/Ref($open, -1) - 1 - ChangeInstrument('H00300', Ref($close,
+    -22)/Ref($close, -1) - 1)
+windows:
+  is:
+  - '2017-01-03'
+  - '2022-12-30'
+  oos:
+  - '2023-01-03'
+  - '2026-12-02'
+splits:
+  is:
+    train:
+      start: '2017-01-03'
+      end: '2020-12-31'
+      role: 早停训练
+    validation:
+      start: '2021-01-04'
+      end: '2021-12-31'
+      role: 一次早停
+    holdout:
+      start: '2022-01-04'
+      end: '2022-12-30'
+      role: 早停模型直接预测、不重训、不调参
+      retrain: false
+  oos_expanding:
+    rule: 每年此前全部成熟标签重训；固定 best_iteration；不再早停；2023 可用 2022 成熟样本但不可用其表现调参
+hyperparams:
+  loss: mse
+  learning_rate: 0.05
+  num_leaves: 31
+  max_depth: -1
+  feature_fraction: 0.8
+  bagging_fraction: 0.8
+  bagging_freq: 5
+  lambda_l1: 0.0
+  lambda_l2: 1.0
+  min_data_in_leaf: 100
+  max_bin: 255
+  num_boost_round: 1000
+  early_stopping_rounds: 100
+  seed: 2026
+  num_threads: -1
+execution:
+  requested_num_threads: -1
+  effective_num_threads: 1
+  predict_num_threads: 1
+  reason: Local Qlib macOS compatibility constraint. Single-thread execution enforced
+    by Qlib.
+  reproducibility:
+    same_environment: required
+    same_config: required
+    bitwise_identity: not_required
+    numerical_tolerance: documented
+comparison:
+  alstm_mom_formal_benchmark_at_p3: H00300
+  alstm_pred_untouched: true
+  old_alstm_qualification_report_retained: true
+cost:
+  version: COST_V1
+  corporate_action: 未计入现金分红；与 H00300 不同口径；修正方案见 COST_V1_Corporate_Action_Audit.md
+forbidden:
+- 搜参
+- 按 OOS 改特征/标签/窗口/超参
+- 覆盖 SH000300
+- 用 SH000300 填充 H00300
+- 第三方数据静默替代官方 H00300
+- 擅自修改已冻结 COST_V1 账本
+- 改 EP Forward
+- Paper/Live

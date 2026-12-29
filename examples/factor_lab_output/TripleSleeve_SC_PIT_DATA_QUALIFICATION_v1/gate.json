@@ -1,0 +1,21 @@
+{
+  "package": "TripleSleeve_SC_PIT_DATA_QUALIFICATION_v1",
+  "data_gate": "FAIL",
+  "pit_399101": "FAIL",
+  "filter_fields": "PARTIAL",
+  "reconstruction_authorized": false,
+  "smallcap_backtest": "NOT_AUTHORIZED",
+  "trading_gate": "NOT_RUN",
+  "forward_untouched": true,
+  "paper": "NO",
+  "live": "NO",
+  "actual_end": "2026-11-12",
+  "request_end": "2026-12-24",
+  "verdict": "FAIL",
+  "notes": [
+    "本包只做 399101 PIT 数据资格审计，不回测",
+    "当前成分、单日快照、残缺调样不得回填历史",
+    "全部 002 不是 399101，因官方快照含 003",
+    "方法重建未授权"
+  ]
+}

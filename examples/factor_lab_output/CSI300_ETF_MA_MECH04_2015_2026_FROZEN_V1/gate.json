@@ -1,0 +1,115 @@
+{
+  "gate": "CSI300_ETF_MA_MECH04_2015_2026_FROZEN_V1",
+  "spec": "SPEC-510300-MA-MECH-04",
+  "status": "FAIL",
+  "d0": "PASS",
+  "checks": {
+    "D0": true,
+    "G-P1": false,
+    "G-P2": false,
+    "G-P3": false,
+    "G-P4": false,
+    "FORWARD": true,
+    "NO_STOP": false,
+    "CLOSED_UNTOUCHED": true,
+    "NO_LOOKAHEAD": true,
+    "EXEC_CLEAN": true
+  },
+  "paper": false,
+  "live": false,
+  "forward_unchanged": true,
+  "independent_oos": false,
+  "g5": "NOT_MET",
+  "strategy_run": true,
+  "tradable": false,
+  "primary_capital": 100000,
+  "report_only_capital": 200000,
+  "m0_100k_annual_return": -0.05326716082840677,
+  "m0_100k_max_drawdown": -0.6500703431506804,
+  "m0_100k_sharpe": -0.32769138780269325,
+  "m0_100k_n_roundtrips": 53,
+  "m0_100k_annual_turnover": 9.523966027364573,
+  "m0_100k_hold_ratio": 0.43073742246726393,
+  "b0_100k_annual_return": 0.02821041658500234,
+  "b0_100k_max_drawdown": -0.4536318199777134,
+  "b0_100k_sharpe": 0.2281475854182666,
+  "b1_annual_return": 0.007964371439476814,
+  "b1_max_drawdown": -0.46696055640992806,
+  "b1_sharpe": 0.14470302383962655,
+  "schemes_100k": {
+    "M0": {
+      "annual_return": -0.05326716082840677,
+      "max_drawdown": -0.6500703431506804,
+      "sharpe": -0.32769138780269325,
+      "n_roundtrips": 53,
+      "annual_turnover": 9.523966027364573,
+      "hold_ratio": 0.43073742246726393
+    },
+    "C1": {
+      "annual_return": -0.00798330757980914,
+      "max_drawdown": -0.36202852287157483,
+      "sharpe": -0.004981385138603951,
+      "n_roundtrips": 25,
+      "annual_turnover": 4.302129311545828,
+      "hold_ratio": 0.43039283252929017
+    },
+    "C2": {
+      "annual_return": -0.015338826164905006,
+      "max_drawdown": -0.1652089116897374,
+      "sharpe": -0.32522374213178085,
+      "n_roundtrips": 21,
+      "annual_turnover": 3.6461283285746457,
+      "hold_ratio": 0.09131633356305996
+    },
+    "C3": {
+      "annual_return": -0.01609678534619996,
+      "max_drawdown": -0.47479347175017617,
+      "sharpe": -0.11894801344050097,
+      "n_roundtrips": 35,
+      "annual_turnover": 6.039197335502375,
+      "hold_ratio": 0.228118538938663
+    },
+    "C4": {
+      "annual_return": -0.0016843542153232027,
+      "max_drawdown": -0.0360579924360247,
+      "sharpe": -0.12360301999856449,
+      "n_roundtrips": 3,
+      "annual_turnover": 0.5235719489869728,
+      "hold_ratio": 0.004824259131633356
+    },
+    "C5": {
+      "annual_return": -0.0018550541116834074,
+      "max_drawdown": -0.4174349074892515,
+      "sharpe": 0.05431966796718826,
+      "n_roundtrips": 18,
+      "annual_turnover": 3.032768831426646,
+      "hold_ratio": 0.5213645761543763
+    },
+    "C6": {
+      "annual_return": 0.04526536676769899,
+      "max_drawdown": -0.16956280925336342,
+      "sharpe": 0.4582941811631012,
+      "n_roundtrips": 9,
+      "annual_turnover": 1.6079033163236858,
+      "hold_ratio": 0.29221226740179185
+    },
+    "C7": {
+      "annual_return": 0.0013281822150801315,
+      "max_drawdown": -0.2629277143068536,
+      "sharpe": 0.06523814581058597,
+      "n_roundtrips": 9,
+      "annual_turnover": 1.5645690381964572,
+      "hold_ratio": 0.28566505858028945
+    }
+  },
+  "stop_reasons": [
+    "M0 完整买卖回合 53 > 30"
+  ],
+  "v1_untouched": true,
+  "v2_untouched": true,
+  "ma560_untouched": true,
+  "ma_filter_untouched": true,
+  "ma_div_untouched": true,
+  "old_scripts_untouched": true,
+  "historical_candidate_note": "即使历史 Gate 通过，也只是历史候选，不是独立 OOS，不是实盘授权"
+}

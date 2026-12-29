@@ -1,0 +1,4 @@
+# 本地开发与固定样例测试依赖。版本按当前 qlib venv 锁定。
+pandas==2.3.3
+pyarrow==23.0.1
+pytest==9.1.1

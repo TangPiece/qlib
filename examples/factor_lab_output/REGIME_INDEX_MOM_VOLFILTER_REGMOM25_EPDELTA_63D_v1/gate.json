@@ -1,0 +1,42 @@
+{
+  "gate": "REGIME_INDEX_MOM_VOLFILTER_REGMOM25_EPDELTA_63D_v1",
+  "status": "PASS",
+  "veto_reasons": [],
+  "paper": false,
+  "live": false,
+  "forward_unchanged": true,
+  "original_packages_unchanged": true,
+  "windows": [
+    "W_2023_2026",
+    "W_2007_2016",
+    "W_2006_2026"
+  ],
+  "oos_s1_s18": {
+    "checks": {
+      "S1": true,
+      "S2": true,
+      "S3": true,
+      "S4": true,
+      "S5": true,
+      "S6": true,
+      "S7": true,
+      "S8": true,
+      "S9": true,
+      "S10": true,
+      "S11": true,
+      "S12": true,
+      "S13": true,
+      "S14": true,
+      "S15": true,
+      "S16": true,
+      "S17": true,
+      "S18": true
+    },
+    "status": "PASS",
+    "veto_reasons": [],
+    "note": "机械填写原 EPDELTA S1–S18；即使全过也不授权替换原策略"
+  },
+  "does_not_authorize_replacement": true,
+  "hist_pass_means_delivery_only": true,
+  "checked_at": "2026-12-27T00:18:34"
+}

@@ -1,0 +1,16 @@
+# 保护区指纹说明
+
+本包只读复核小文件与 Forward 树哈希。  
+DataWarehouse 全树与 Qlib cn_data 全树未重新生成哈希，沿用 Targeted Fix v2 已提交且前后一致的全树指纹。
+
+只读复核结果：
+- Registry datasets.json 仍为 4cac86cfe2e3ece4aaf2b38082678cf28658b6c2949be71f262ee3161a30ce84
+- index_members 仍为 d0aadb278977b0139c60da8bb746b8fd692b7c576dd05d6b25413295d5f569b6
+- DATA_CATALOG.md 仍为 ea7a85733d574e446f5b58aa7276db1d18fe7030a7c5f5d638c46d252ffcc323
+- Qlib calendar 仍为 e3e92e2aed82a82379450f97cb0c3aa607b4c7d54feee0e6c6313e74e3a78572
+- Forward 仍为 90 文件，e71da253179dd2aafb415b6b7ebf19312f0824af6ea146a2c72bb373076e0713
+- 原 T01–T28 报告仍为 98ab737ee42b8f12a69bc33238e9b631dfa3f1f72ed44ee2924869b6fe621988
+
+沿用 v2 已提交、未在本包重算的全树指纹：
+- DataWarehouse：95226 文件，e4efe2a244738bbe239408a1034978386231d90138dc37b991e033b2d7e67f05
+- Qlib cn_data：1037939 文件，3e7fb0048d9767c244c14cf999b365118b4e11cbe2549af875976acf1b35cc3b

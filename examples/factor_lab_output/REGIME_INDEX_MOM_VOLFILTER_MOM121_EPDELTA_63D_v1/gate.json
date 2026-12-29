@@ -1,0 +1,97 @@
+{
+  "gate": "REGIME_INDEX_MOM_VOLFILTER_MOM121_EPDELTA_63D_v1",
+  "status": "PASS",
+  "veto_reasons": [],
+  "paper": false,
+  "live": false,
+  "forward_unchanged": true,
+  "original_packages_unchanged": true,
+  "regmom25_packages_unchanged": true,
+  "windows": [
+    "W_2023_2026",
+    "W_2007_2016",
+    "W_2006_2026"
+  ],
+  "oos_s1_s18": {
+    "checks": {
+      "S1": false,
+      "S2": false,
+      "S3": false,
+      "S4": false,
+      "S5": true,
+      "S6": true,
+      "S7": true,
+      "S8": true,
+      "S9": true,
+      "S10": true,
+      "S11": true,
+      "S12": true,
+      "S13": true,
+      "S14": true,
+      "S15": true,
+      "S16": true,
+      "S17": true,
+      "S18": true
+    },
+    "status": "FAIL",
+    "veto_reasons": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "note": "机械填写原 EPDELTA S1–S18；即使全过也不授权替换原策略"
+  },
+  "does_not_authorize_replacement": true,
+  "hist_pass_means_delivery_only": true,
+  "a_name_mismatch_counts": {
+    "W_2023_2026": 0,
+    "W_2007_2016": 0,
+    "W_2006_2026": 0
+  },
+  "b_day_name_diff_counts": {
+    "W_2023_2026": 12,
+    "W_2007_2016": 33,
+    "W_2006_2026": 76
+  },
+  "read_only_contrast": {
+    "vs_original_epdelta": {
+      "W_2023_2026": {
+        "annual_net_excess_100k": 0.08441434364312661,
+        "original_annual_net_excess_100k": 0.20418624634806481,
+        "delta": -0.1197719027049382,
+        "B_period_return": -0.08908222188436044,
+        "B_period_excess": -0.10105703264113719
+      },
+      "W_2007_2016": {
+        "annual_net_excess_100k": -0.08168973414862601,
+        "original_annual_net_excess_100k": -0.05584620334205004,
+        "delta": -0.025843530806575976,
+        "B_period_return": -0.4751786677063229,
+        "B_period_excess": -0.4677759695893622
+      },
+      "W_2006_2026": {
+        "annual_net_excess_100k": -0.032005191744677086,
+        "original_annual_net_excess_100k": -0.04261619437669628,
+        "delta": 0.010611002632019195,
+        "B_period_return": -0.03982191892146081,
+        "B_period_excess": -1.3813846304022286
+      }
+    },
+    "vs_regmom25": {
+      "W_2023_2026": {
+        "regmom25_annual_net_excess_100k": 0.17215590350632537,
+        "delta_vs_regmom25_100k": -0.08774155986319876
+      },
+      "W_2007_2016": {
+        "regmom25_annual_net_excess_100k": -0.06199873836080594,
+        "delta_vs_regmom25_100k": -0.019690995787820076
+      },
+      "W_2006_2026": {
+        "regmom25_annual_net_excess_100k": -0.0006358648930093747,
+        "delta_vs_regmom25_100k": -0.03136932685166771
+      }
+    }
+  },
+  "checked_at": "2026-12-27T00:34:04"
+}

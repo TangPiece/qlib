@@ -1,0 +1,18 @@
+{
+  "package": "Stock_Direction_Phase1D_Pairwise_Completeness_Audit_v1",
+  "verdict": "PASS",
+  "completeness_pass": true,
+  "recomputed_metrics": false,
+  "reran_bootstrap": false,
+  "retrained": false,
+  "oos_executed": false,
+  "original_results_unchanged": true,
+  "d1_verdict_unchanged": "CONDITIONAL",
+  "d2_verdict_unchanged": "CONDITIONAL",
+  "d1_g2_unchanged": "FAIL",
+  "d2_g2_unchanged": "FAIL",
+  "d2_flat_probability_is_laplace_prior_only": true,
+  "paper": false,
+  "live": false,
+  "forward_untouched": true
+}

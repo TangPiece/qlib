@@ -1,0 +1,146 @@
+{
+  "package": "Earnings_Quality_Data_Readiness_Audit_v1",
+  "parent": "Earnings_Quality_Research_v1",
+  "status": "DATA_READY",
+  "generated_at_utc": "2026-12-08T16:12:24.969539+00:00",
+  "paper": "NO",
+  "live": "NO",
+  "training_authorized": false,
+  "backtest_authorized": false,
+  "parameter_search_authorized": false,
+  "checks": {
+    "required_raw_fields": "PASS",
+    "quarterly_annual_ttm": "PASS",
+    "available_time_present": "PASS",
+    "not_report_period_as_available": "PASS",
+    "wall_clock_precision": "PARTIAL",
+    "derived_metrics_present": "PASS",
+    "ttm_buildable": "PASS",
+    "csi300_coverage": "PASS",
+    "protected_packages_unchanged": "PASS",
+    "no_return_ic_backtest": "PASS"
+  },
+  "key_numbers": {
+    "statements_n_rows": 6119497,
+    "statements_n_instruments": 5835,
+    "raw_field_instrument_coverage": {
+      "net_profit_parent": 1.0,
+      "cash_from_operations": 1.0,
+      "total_assets": 1.0,
+      "revenue": 0.999829,
+      "operating_profit": 1.0,
+      "net_profit_deducted": 0.991431
+    },
+    "available_time_nonnull_rate": 1.0,
+    "publish_available_identical_rate": 1.0,
+    "missing_announce_count": 14574,
+    "pit_n_rows": 10966794,
+    "csi300_core_min_finite_coverage": 0.93,
+    "csi300_by_metric_mean_finite": {
+      "accruals_ratio": {
+        "mean_pit_obs_coverage": 0.9933332500000001,
+        "mean_finite_value_coverage": 0.9933332500000001,
+        "min_finite_value_coverage": 0.983333
+      },
+      "ocf_to_net_profit": {
+        "mean_pit_obs_coverage": 0.9933332500000001,
+        "mean_finite_value_coverage": 0.9933332500000001,
+        "min_finite_value_coverage": 0.983333
+      },
+      "net_profit_yoy": {
+        "mean_pit_obs_coverage": 0.9591665,
+        "mean_finite_value_coverage": 0.9591665,
+        "min_finite_value_coverage": 0.93
+      },
+      "earnings_volatility": {
+        "mean_pit_obs_coverage": 0.9216665,
+        "mean_finite_value_coverage": 0.9216665,
+        "min_finite_value_coverage": 0.88
+      }
+    },
+    "factor_status": {
+      "accrual_quality": "READY",
+      "cash_earnings_quality": "READY",
+      "earnings_persistence": "READY"
+    }
+  },
+  "factor_computability": [
+    {
+      "dimension": "应计质量",
+      "dimension_en": "accrual_quality",
+      "candidate_factor": "accruals_ratio",
+      "formula": "(net_income_ttm - cash_from_operations_ttm) / total_assets",
+      "raw_deps": "net_profit_parent,cash_from_operations,total_assets",
+      "pit_metric_present": true,
+      "csi300_mean_finite_coverage": 0.9933332500000001,
+      "available_time_gate": true,
+      "status": "READY",
+      "blocker": "",
+      "notes": "catalog compute_ok=ok 但非 MVP；本审计确认 PIT 已物化。低应计=高质量方向待后续 Alpha 包定义，本包不验证收益。"
+    },
+    {
+      "dimension": "现金盈利质量",
+      "dimension_en": "cash_earnings_quality",
+      "candidate_factor": "ocf_to_net_profit",
+      "formula": "cash_from_operations_ttm / net_income_ttm",
+      "raw_deps": "cash_from_operations,net_profit_parent",
+      "pit_metric_present": true,
+      "csi300_mean_finite_coverage": 0.9933332500000001,
+      "available_time_gate": true,
+      "status": "READY",
+      "blocker": "",
+      "notes": "MVP；已在 coverage.json eligible。本包不验证收益。"
+    },
+    {
+      "dimension": "盈利持续性",
+      "dimension_en": "earnings_persistence",
+      "candidate_factor": "net_profit_yoy | earnings_volatility | custom_AR1(ΔE)",
+      "formula": "代理1: net_profit_yoy; 代理2: 1/earnings_volatility; 严格: corr(ΔE_t, ΔE_{t-1}) 未预计算",
+      "raw_deps": "net_profit_parent (+ optional net_profit_deducted)",
+      "pit_metric_present": true,
+      "csi300_mean_finite_coverage": 0.9591665,
+      "available_time_gate": true,
+      "status": "READY",
+      "blocker": "",
+      "notes": "无独立 earnings_persistence 物化因子；可用 net_profit_yoy（MVP）与 earnings_volatility（full-30）作可测代理。严格 AR(1) 持续性需 Alpha 包冻结公式后基于 SQ 利润 PIT 自建，原始字段已具备。 wall_clock=PARTIAL"
+    }
+  ],
+  "artifacts": [
+    "Earnings_Quality_Data_Readiness_Audit_v1.md",
+    "Earnings_Quality_Data_Readiness_Audit_v1.json",
+    "gate.json",
+    "field_mapping.csv",
+    "field_mapping.json",
+    "pit_availability_audit.csv",
+    "pit_availability_audit.json",
+    "factor_computability_matrix.csv",
+    "factor_computability_matrix.json",
+    "data_defects_risks.csv",
+    "data_defects_risks.json",
+    "csi300_coverage.csv",
+    "CHATGPT_RELAY.md"
+  ],
+  "integrity": {
+    "packages": {
+      "/Users/900game/Desktop/ai/alphalens/alphalens/examples/factor_lab_output/EP_Shadow_Forward_Run_v1": {
+        "before_sig": "8dd0048f2f82d66601a2fd99d9a1539681356c02b4ccd7e6cf7721316a310efb",
+        "after_sig": "8dd0048f2f82d66601a2fd99d9a1539681356c02b4ccd7e6cf7721316a310efb",
+        "match": true,
+        "exists": true
+      },
+      "/Users/900game/Desktop/ai/qlib/examples/factor_lab_output/Quant_Model_Research_v2": {
+        "before_sig": "dec106f70a068573c44ffbf069f6dfd5837090188017d0fee615b18768d7485c",
+        "after_sig": "dec106f70a068573c44ffbf069f6dfd5837090188017d0fee615b18768d7485c",
+        "match": true,
+        "exists": true
+      },
+      "/Users/900game/Desktop/ai/qlib/examples/factor_lab_output/Ridge_Portfolio_Trading_Validation_v1": {
+        "before_sig": "9a3dbe8cd61080cd2cc6b34f31a3a1f0dd549015d9f80c287cf8979b060473b8",
+        "after_sig": "9a3dbe8cd61080cd2cc6b34f31a3a1f0dd549015d9f80c287cf8979b060473b8",
+        "match": true,
+        "exists": true
+      }
+    },
+    "all_match": true
+  }
+}

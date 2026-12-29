@@ -1,0 +1,161 @@
+{
+  "package": "DeepSeek_CSI1000_LGBM_N20M20_v2",
+  "paper": "NO",
+  "live": "NO",
+  "forward_unchanged": true,
+  "verdict": "FAIL",
+  "tradable": false,
+  "gates": {
+    "S1_rank_ic_neutral_mean_ge_0.025": true,
+    "S2_icir_ge_0.30": true,
+    "S3_ic_pos_ratio_ge_0.55": true,
+    "S4_ls_mean_ge_0.01": true,
+    "S5_ls_sharpe_ge_0.8": false,
+    "P1_annual_excess_ge_0.05": true,
+    "P2_ir_ge_0.50": true,
+    "P3_te_le_0.0775": false,
+    "P4_neutral_sharpe_ge_0.70": false,
+    "P5_neutral_mdd_le_0.35": false,
+    "P6_monthly_winrate_ge_0.55": true,
+    "P7_turnover_le_2.50": true
+  },
+  "signal_full": {
+    "S1_rank_ic_neutral_mean": 0.10413719398022811,
+    "S2_icir_x_sqrt12": 2.3163116738690417,
+    "S3_ic_positive_ratio": 0.7594776748104465,
+    "S4_ls_mean_per_period": 0.017979169422607976,
+    "S5_ls_sharpe_sqrt12": 0.7900407125169904,
+    "S5_ls_sharpe_sqrt12_6": 0.8095508284265243,
+    "ic_days": 2374,
+    "ls_periods": 119,
+    "rank_ic_raw_mean": 0.10894485065605801
+  },
+  "signal_l2_sub": {
+    "S1_rank_ic_neutral_mean": 0.10133272483150339,
+    "S2_icir_x_sqrt12": 2.190124099428649,
+    "S3_ic_positive_ratio": 0.7435415688116487,
+    "S4_ls_mean_per_period": 0.01796228374437673,
+    "S5_ls_sharpe_sqrt12": 0.7514682586736356,
+    "S5_ls_sharpe_sqrt12_6": 0.7700258248810137,
+    "ic_days": 2129,
+    "ls_periods": 106,
+    "rank_ic_raw_mean": 0.10803409996894388
+  },
+  "portfolio_full": {
+    "n_days": 2393,
+    "annual_return": 0.05236562780129783,
+    "benchmark_annual_return": -0.02715017111627238,
+    "P1_annual_excess": 0.08173491586960413,
+    "P2_info_ratio": 0.66794424233008,
+    "P3_tracking_error": 0.12236787248060886,
+    "P6_monthly_excess_winrate": 0.5966386554621849,
+    "P7_annual_one_side_turnover": 2.3907061056653545,
+    "annual_vol": 0.18507014369949829,
+    "nav_end": 1.6236606202595594,
+    "benchmark_end": 0.7699855983692977,
+    "n_months": 119,
+    "abs_sharpe": 0.28295016556708813,
+    "abs_max_drawdown": 0.37701140459869564,
+    "neutral_annual_return": 0.06012236691118922,
+    "neutral_annual_vol": 0.12236787248060887,
+    "P4_neutral_sharpe": 0.4913247708929201,
+    "P5_neutral_max_drawdown": 0.3532498977896147,
+    "neutral_nav_end": 1.7409301938813433
+  },
+  "portfolio_l2_sub": {
+    "n_days": 2149,
+    "annual_return": 0.07119919613962744,
+    "benchmark_annual_return": -0.008265452146979713,
+    "P1_annual_excess": 0.08012693362214507,
+    "P2_info_ratio": 0.6344792344875861,
+    "P3_tracking_error": 0.12628771639288816,
+    "P6_monthly_excess_winrate": 0.5887850467289719,
+    "P7_annual_one_side_turnover": 2.3587596090243874,
+    "annual_vol": 0.19265465579520494,
+    "nav_end": 1.7977394660232515,
+    "benchmark_end": 0.9316679045523224,
+    "n_months": 107,
+    "abs_sharpe": 0.3695690397189952,
+    "abs_max_drawdown": 0.3183292120535568,
+    "neutral_annual_return": 0.05758596976292307,
+    "neutral_annual_vol": 0.12628771639288822,
+    "P4_neutral_sharpe": 0.45599026894880157,
+    "P5_neutral_max_drawdown": 0.3532498977896147,
+    "neutral_nav_end": 1.6119765570254014
+  },
+  "D3_top_feature": "F2_TURN20",
+  "D3_top_feature_share": 0.2664738956614004,
+  "D4_industry_exposure": "NA（无 PIT 行业字段，不可计算）",
+  "D5_mcap_exposure_ln_vs_pool_mean": 0.08001093703522545,
+  "D6_execution": {
+    "buy_orders": 4739,
+    "buy_filled_t1": 4692,
+    "buy_filled_delayed": 3,
+    "buy_expired": 3,
+    "buy_cash_cut": 41,
+    "sell_orders": 4505,
+    "sell_filled_t1": 4415,
+    "sell_filled_delayed": 88,
+    "sell_cancelled_back_in_400": 0,
+    "sell_deferred_by_cap": 1575,
+    "buy_deferred_by_cap": 3325,
+    "no_signal_dates": 0,
+    "ca_skip": 0,
+    "buy_unfilled_first_day_ratio": 0.00991770415699511,
+    "sell_unfilled_first_day_ratio": 0.019977802441731418
+  },
+  "n_signal_dates": 120,
+  "n_models": 120,
+  "best_iter_median": 106.5,
+  "avg_holdings": 187.0885917258671,
+  "avg_cash_weight": 0.08592901585706873,
+  "holdings_at_end": 192,
+  "ffmcap_fallback_cells": 142,
+  "feature_coverage": {
+    "F1_REV20": {
+      "first_date_cov_gt_0": "2014-10-31",
+      "oos_mean_daily_coverage": 1.0
+    },
+    "F2_TURN20": {
+      "first_date_cov_gt_0": "2014-10-31",
+      "oos_mean_daily_coverage": 1.0
+    },
+    "F3_REVTURN": {
+      "first_date_cov_gt_0": "2014-10-31",
+      "oos_mean_daily_coverage": 1.0
+    },
+    "F4_VOL20": {
+      "first_date_cov_gt_0": "2014-10-31",
+      "oos_mean_daily_coverage": 1.0
+    },
+    "F5_AMIHUD20": {
+      "first_date_cov_gt_0": "2014-10-31",
+      "oos_mean_daily_coverage": 1.0
+    },
+    "F6_BIGNET5": {
+      "first_date_cov_gt_0": "2017-01-03",
+      "oos_mean_daily_coverage": 0.9998625497173629
+    },
+    "F7_OBI5": {
+      "first_date_cov_gt_0": "2017-01-03",
+      "oos_mean_daily_coverage": 0.9998127477626421
+    },
+    "F8_NEGSPREAD5": {
+      "first_date_cov_gt_0": "2017-01-03",
+      "oos_mean_daily_coverage": 0.9998127477626421
+    },
+    "F9_CANCEL5": {
+      "first_date_cov_gt_0": "2017-01-03",
+      "oos_mean_daily_coverage": 0.9998518471548263
+    },
+    "F10_ROE": {
+      "first_date_cov_gt_0": "2014-10-31",
+      "oos_mean_daily_coverage": 0.9499856768585081
+    },
+    "F11_OCF_NP": {
+      "first_date_cov_gt_0": "2014-10-31",
+      "oos_mean_daily_coverage": 0.9499856768585081
+    }
+  },
+  "benchmark": "中证1000 价格指数（不含股息，超额可能包含股息遗漏）"
+}

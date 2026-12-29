@@ -1,0 +1,20 @@
+{
+  "package": "TripleSleeve_SC_399101_RULE_RECONSTRUCTION_RESEARCH_v1",
+  "rule_text": "PASS",
+  "listing_events": "FAIL",
+  "delist_arrangement_official": "FAIL",
+  "snapshot_crosscheck": "FAIL",
+  "pit_399101": "FAIL",
+  "reconstruction_authorized": false,
+  "smallcap_backtest": "NOT_AUTHORIZED",
+  "forward_untouched": true,
+  "paper": "NO",
+  "live": "NO",
+  "verdict": "FAIL",
+  "notes": [
+    "本包只做规则重建可行性研究，不回测",
+    "月度快照不得前向填成日频 PIT",
+    "退市日与简称含退不得冒充退市整理期首日",
+    "重建结果不得写入正式宇宙"
+  ]
+}

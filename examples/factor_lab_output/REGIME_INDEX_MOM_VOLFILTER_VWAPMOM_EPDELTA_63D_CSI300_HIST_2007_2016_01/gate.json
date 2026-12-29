@@ -1,0 +1,32 @@
+{
+  "gate": "REGIME_INDEX_MOM_VOLFILTER_VWAPMOM_EPDELTA_63D_CSI300_HIST_2007_2016",
+  "status": "PASS",
+  "veto_triggered": false,
+  "veto_reasons": [],
+  "checked_at": "2026-12-21T10:25:11",
+  "checks": {
+    "D1": true,
+    "D2": true,
+    "D3": true,
+    "D4": true,
+    "D5": true,
+    "D6": true,
+    "D7": true,
+    "D8": true,
+    "D9": true
+  },
+  "package_note": "非 OOS 资格重判；仅历史窗审计；PASS=交付与执行合规",
+  "expected_n_daily": 2431,
+  "hist_calendar_days": 2432,
+  "paper": false,
+  "live": false,
+  "forward_unchanged": true,
+  "baseline_package": "REGIME_INDEX_MOM_VOLFILTER_VWAPMOM_CLOSEVWAPDEV_63D_CSI300_HIST_2007_2016_01",
+  "annual_net_excess_100k": -0.05584620334205004,
+  "annual_net_excess_200k": -0.06600611942569679,
+  "baseline_annual_net_excess_100k": -0.08793883958720683,
+  "baseline_annual_net_excess_200k": -0.08499991216662806,
+  "oos_annual_net_excess_100k": 0.20418624634806481,
+  "oos_annual_net_excess_200k": 0.18785957113818008,
+  "switch_matches_original_hist": true
+}

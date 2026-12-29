@@ -1,0 +1,90 @@
+{
+  "package": "Earnings_Quality_Announcement_Time_Source_Audit_v1",
+  "parent": "Earnings_Quality_Research_v1",
+  "status": "DIAGNOSIS_COMPLETE",
+  "stage": "ANNOUNCEMENT_TIME_SOURCE_AUDIT",
+  "generated_at_utc": "2026-12-08T17:16:15.130119+00:00",
+  "paper": "NO",
+  "live": "NO",
+  "authorizations": {
+    "announcement_time_source_audit_authorized": true,
+    "factor_recompute_authorized": false,
+    "ic_authorized": false,
+    "training_authorized": false,
+    "backtest_authorized": false,
+    "parameter_search_authorized": false,
+    "composite_authorized": false,
+    "paper_authorized": false,
+    "live_authorized": false
+  },
+  "classifications": {
+    "A_announcement_field_mapping": "ANNOUNCEMENT_FIELD_MAPPING_INVALID",
+    "B_available_time_semantics": "AVAILABLE_TIME_SEMANTICS_INVALID",
+    "C_original_disclosure_recoverable": "NOT_RECOVERABLE",
+    "D_source_mapping_root_cause": "SOURCE_MAPPING_ROOT_CAUSE_CONFIRMED"
+  },
+  "checks": {
+    "spec_not_modified": "PASS",
+    "materialization_not_overwritten": "PASS",
+    "no_factor_recompute": "PASS",
+    "no_ic_training_backtest": "PASS",
+    "sample_cases_row_level": "PASS",
+    "independent_original_date": "UNVERIFIABLE",
+    "forward_unchanged": "PASS"
+  },
+  "key_numbers": {
+    "crisis_2010_05_05_accruals_coverage": 0.0766666666666666,
+    "crisis_member_n": 300,
+    "crisis_reason_counts_from_cov": {
+      "INCOMPUTABLE_TTM_GAP": 263,
+      "COMPUTABLE": 23,
+      "INVALID_ASSET": 7,
+      "MISSING_ANNOUNCE": 7
+    },
+    "fy2009_r0_lag_median": 455.0,
+    "fy2009_r0_gt90_share": 0.984468339307049,
+    "fy2009_r0_gt180_share": 0.96415770609319,
+    "fy2009_r0_gt365_share": 0.951015531660693,
+    "fy2009_r0_n": 2511,
+    "gap_group_n": 1469,
+    "gap_lag_median": 454.0,
+    "gap_lag_gt200_share": 1.0,
+    "ok_group_n": 18,
+    "ok_lag_median": 85.0,
+    "ok_lag_le120_share": 1.0,
+    "median_diff_gap_minus_ok": 369.0,
+    "ttm_gap_proxy_n": 1592,
+    "share_2010q1_without_2009q234": 0.9888198757763975,
+    "fy_r0_median_lag_2009": 455.0,
+    "fy_r0_median_lag_2010": 100.0,
+    "publish_equals_available_rate": 1.0,
+    "sample_case_rows": 424,
+    "sample_instruments_approx": 43,
+    "live_em_spotcheck_status": "SPOTCHECK_OK",
+    "live_em_fy2009_notice_lag_median": 432.0,
+    "materialization_core_hash_match": true
+  },
+  "materialization_hash_check": {
+    "sha256sums_present": true,
+    "checked_files": 42,
+    "core_mismatch_n": 0,
+    "core_mismatches": [],
+    "non_core_mismatches": [
+      {
+        "file": "WORKER_RETURN.json",
+        "expected": "d4a2d5c10caad40794913d2d4fb44eac4497314812a8176ec39d430fec6ac674",
+        "got": "dc8b206d272ee17916b66130867451df3c2f4a648673286f6363a6224356632a"
+      },
+      {
+        "file": "_run_log.txt",
+        "expected": "72bf4ca6c0352b2caefbfcb9719cf8241484330ca61e08f8a1089d39f47c7acb",
+        "got": "0155319a847b7e6df9275e897d45402ad8ed0401ba14d25fc426c8752c3f08a0"
+      }
+    ],
+    "match": true,
+    "audit_did_not_write_materialization": true
+  },
+  "root_cause": "EM NOTICE_DATE→announce.available_time(r0) 对 2010 年前报告期系统性偏晚（常≈UPDATE/非首发披露），导致 2010-05 KT 下 2009Q2-Q4 不可见与 TTM_GAP。",
+  "blockers": [],
+  "note": "诊断包；不修复数据；不改判 Materialization FAIL；不授权 Alpha/IC。"
+}

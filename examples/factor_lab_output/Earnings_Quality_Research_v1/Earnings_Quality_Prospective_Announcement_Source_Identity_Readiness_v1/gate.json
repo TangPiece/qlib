@@ -1,0 +1,145 @@
+{
+  "package": "Earnings_Quality_Prospective_Announcement_Source_Identity_Readiness_v1",
+  "parent": "Earnings_Quality_Research_v1",
+  "upstream_design_package": "Earnings_Quality_Prospective_Announcement_Ledger_v1",
+  "upstream_readiness_audit_package": "Earnings_Quality_Prospective_Announcement_Ledger_Implementation_Readiness_Audit_v1",
+  "status": "CONDITIONAL",
+  "pit_ready": false,
+  "pit_ready_claimed": false,
+  "ready_for_production": false,
+  "ready_for_shadow_decision_fact": true,
+  "shadow_collection_authorized": false,
+  "shadow_status": "SHADOW_NOT_RUN",
+  "stage": "SOURCE_IDENTITY_READINESS",
+  "generated_at_utc": "2026-12-08T17:38:10.206105+00:00",
+  "paper": "NO",
+  "live": "NO",
+  "upstream_adjudication": {
+    "implementation_readiness": "CONDITIONAL",
+    "chatgpt_accepted_conditional": true,
+    "not_ready_for_implementation": true,
+    "not_pit_ready": true,
+    "accepted_option": "C",
+    "designed_option": "D",
+    "four_factor_historical_research": "BLOCKED_PIT_DATA",
+    "materialization": "FAIL",
+    "materialization_fail_semantics": "BLOCKED_BY_UNRECOVERABLE_HISTORICAL_ANNOUNCEMENT_TIME",
+    "shadow": "SHADOW_NOT_RUN",
+    "production_collection_authorized_upstream": false
+  },
+  "authorizations": {
+    "source_identity_readiness_authorized": true,
+    "shadow_collection_authorized": false,
+    "production_collection_authorized": false,
+    "factor_calculation_authorized": false,
+    "ic_authorized": false,
+    "training_authorized": false,
+    "backtest_authorized": false,
+    "parameter_search_authorized": false,
+    "paper_authorized": false,
+    "live_authorized": false,
+    "modify_available_time_authorized": false,
+    "modify_spec_authorized": false,
+    "modify_materialization_authorized": false,
+    "ai_relay_by_worker": false
+  },
+  "five_workstreams": {
+    "source_event_stream_verification": "COMPLETE_WITH_GAPS",
+    "exchange_announcement_type_codemap": "COMPLETE_PARTIAL_UNVERIFIED",
+    "instrument_identity_mapping_design": "COMPLETE_DESIGN",
+    "compliance_human_checklist": "COMPLETE_UNVERIFIED_TOS",
+    "pit_effective_available_at_formal_and_tests": "COMPLETE_TESTS_PASS"
+  },
+  "checks": {
+    "five_workstreams_documented": "PASS",
+    "gaps_marked_unverified": "PASS",
+    "boundary_tests_executed": "PASS",
+    "boundary_tests_all_passed": "PASS",
+    "no_shadow_collection": "PASS",
+    "no_production_ledger_write": "PASS",
+    "no_factor_ic_train_backtest": "PASS",
+    "status_not_pit_ready": "PASS",
+    "status_not_ready_for_production": "PASS",
+    "spec_not_modified": "PASS",
+    "materialization_core_hash_unchanged": "PASS",
+    "forward_unchanged": "PASS",
+    "available_time_not_modified": "PASS",
+    "worker_did_not_ai_relay": "PASS",
+    "reachability_not_equated_to_production": "PASS",
+    "codemap_not_fabricated_complete": "PASS",
+    "tos_not_falsely_confirmed": "PASS"
+  },
+  "source_summary": {
+    "CNINFO": {
+      "reachability": "PASS",
+      "list_endpoint": "PARTIAL",
+      "type_coverage": "PARTIAL",
+      "raw_file": "PARTIAL",
+      "reliable_event_stream": false,
+      "production_usable": false
+    },
+    "SSE": {
+      "reachability": "PASS",
+      "list_endpoint": "PARTIAL",
+      "type_coverage": "PARTIAL",
+      "raw_file": "UNVERIFIED",
+      "reliable_event_stream": false,
+      "production_usable": false
+    },
+    "SZSE": {
+      "reachability": "PASS",
+      "list_endpoint": "PARTIAL",
+      "type_coverage": "PARTIAL",
+      "raw_file": "PARTIAL",
+      "reliable_event_stream": false,
+      "production_usable": false
+    },
+    "BSE": {
+      "reachability": "PARTIAL",
+      "list_endpoint": "FAIL",
+      "type_coverage": "UNVERIFIED",
+      "raw_file": "UNVERIFIED",
+      "reliable_event_stream": false,
+      "production_usable": false
+    }
+  },
+  "pit_boundary_tests": {
+    "n_cases": 10,
+    "n_pass": 10,
+    "n_fail": 0,
+    "all_passed": true,
+    "qlib_calendar_smoke": "RAN"
+  },
+  "conditional_open_items": [
+    "Full official announcement-type codebooks UNVERIFIED for all four sources",
+    "FIRST/REVISION/WITHDRAWN official enums UNVERIFIED",
+    "ToS/rate-limit/compliance human confirmation UNVERIFIED (not falsely confirmed)",
+    "BSE disclosure list contract FAIL (302 loop) this round",
+    "SSE stable raw PDF URL contract UNVERIFIED",
+    "instrument_identity production table not built (design only)",
+    "SHADOW_NOT_RUN — shadow not authorized this round",
+    "Half-day trading sessions for Close(T) UNVERIFIED"
+  ],
+  "factual_suggestion_for_adjudicator": {
+    "enter_shadow_decision_discussion": true,
+    "shadow_authorized_by_this_package": false,
+    "note": "CNINFO/SZSE/SSE have partial read-only list contracts; compliance and BSE gaps remain. Decision belongs to ChatGPT; this package does not start Shadow."
+  },
+  "materialization_hash_check": {
+    "sha256sums_present": true,
+    "checked_files": 42,
+    "core_mismatch_n": 0,
+    "core_mismatches": [],
+    "match": true,
+    "audit_did_not_write_materialization": true
+  },
+  "key_constraints": {
+    "accept_C": true,
+    "production_collection_authorized": false,
+    "shadow_collection_authorized": false,
+    "pit_ready": false,
+    "paper": "NO",
+    "live": "NO"
+  },
+  "note": "Source/identity readiness only. CONDITIONAL due to UNVERIFIED ToS, incomplete code maps, BSE list FAIL, Shadow not run. Not PIT_READY; not production; Shadow not authorized."
+}

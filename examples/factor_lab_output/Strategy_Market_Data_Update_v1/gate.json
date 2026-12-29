@@ -1,0 +1,22 @@
+{
+  "package": "Strategy_Market_Data_Update_v1",
+  "gate": "PASS_WITH_LIMITATIONS",
+  "paper": "NO",
+  "live": "NO",
+  "forward": "UNTOUCHED",
+  "common_strategy_end": "2026-12-28",
+  "warehouse_daily_end": "2026-12-29",
+  "qlib_calendar_end": "2026-12-28",
+  "fund_factors_end": "2026-12-28",
+  "csi300_interval_end": "2026-12-28",
+  "members_399101_monthly_end": "2026-12-11",
+  "pit_399101_daily": "FAIL",
+  "l2_daily_end": "2026-12-23",
+  "limitations": [
+    "A-share increment carries 2026-11-12 shares; amount left null; limit prices derived",
+    "ETF increment leaves NAV/share/amount null and carries last adj_factor",
+    "index increment leaves amount null; 8 stale indexes not extended",
+    "399101 daily PIT remains FAIL and was not reprobed",
+    "qlib/community calendar and fund factors do not yet cover 2026-12-29"
+  ]
+}

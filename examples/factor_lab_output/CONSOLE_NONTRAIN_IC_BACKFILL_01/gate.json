@@ -1,0 +1,29 @@
+{
+  "package": "CONSOLE_NONTRAIN_IC_BACKFILL_01",
+  "status": "PASS",
+  "gates": {
+    "G1_low_vol_mean_matches_alpha_pack": true,
+    "G2_pipeline_reproduces_low_close_vwap_dev": true,
+    "G3_regime_decisions_match_frozen_log": true,
+    "G4_epdelta_decisions_match_frozen_log": true,
+    "G5_n_days_ge_500": true,
+    "G6_all_card_values_finite": true,
+    "G7_forward_unchanged_before_apply": true,
+    "G8_non_target_runs_unchanged": true,
+    "G9_forward_unchanged_after_apply": true
+  },
+  "written": [
+    "LOW_VOL_21D_OOS_100k_positions.json",
+    "LOW_VOL_21D_OOS_200k_positions.json",
+    "REGIME_INDEX_MOM_VOLFILTER_63D_OOS_100k_positions.json",
+    "REGIME_INDEX_MOM_VOLFILTER_63D_OOS_200k_positions.json",
+    "REGIME_INDEX_MOM_VOLFILTER_VWAPMOM_EPDELTA_63D_OOS_100k_positions.json",
+    "REGIME_INDEX_MOM_VOLFILTER_VWAPMOM_EPDELTA_63D_OOS_200k_positions.json",
+    "CTA_ETF_TREND_V1_OOS_positions.json",
+    "CTA_ETF_TREND_V2_LOWVOL_OOS_positions.json"
+  ],
+  "started": "2026-12-21T15:08:30",
+  "finished": "2026-12-21T15:09:01",
+  "paper": false,
+  "live": false
+}

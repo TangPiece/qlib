@@ -1,0 +1,20 @@
+{
+  "package": "DataWarehouse_Reorg_Phase3_ReadOnly_Acceptance_v1",
+  "phase": "PHASE3_SPEC",
+  "status": "PHASE3_SPEC_CONDITIONAL_PASS",
+  "superseded_by": "DataWarehouse_Reorg_Phase3_ReadOnly_Acceptance_v1.1",
+  "phase2_status": "COMMITTED",
+  "phase2_chatgpt_review": "PASS",
+  "phase3_execution_authorized": false,
+  "disk_write": "NOT_AUTHORIZED",
+  "registry_write": "NOT_AUTHORIZED",
+  "increment_authorized": false,
+  "dedup_authorized": false,
+  "backup_authorized": false,
+  "paper": "NO",
+  "live": "NO",
+  "forward_untouched": true,
+  "qlib_data_modified": false,
+  "acceptance_executed": false,
+  "known_registry_gap": "current path_aliases still record Phase 1 planned targets; Phase 2 executed aliases differ for security_master, name_changes, fund statements, and composite auction"
+}

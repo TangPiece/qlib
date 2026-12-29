@@ -1,0 +1,140 @@
+{
+  "package": "Earnings_Quality_Prospective_Announcement_Source_Authorization_Decision_v1",
+  "parent": "Earnings_Quality_Research_v1",
+  "upstream_source_identity_readiness": "Earnings_Quality_Prospective_Announcement_Source_Identity_Readiness_v1",
+  "status": "DECISION_EVIDENCE_COMPLETE",
+  "pit_ready": false,
+  "pit_ready_claimed": false,
+  "ready_for_production": false,
+  "shadow_collection_authorized": false,
+  "production_collection_authorized": false,
+  "collector_development_authorized": false,
+  "shadow_status": "SHADOW_NOT_RUN",
+  "stage": "SOURCE_AUTHORIZATION_DECISION_EVIDENCE",
+  "generated_at_utc": "2026-12-08T17:45:00+00:00",
+  "paper": "NO",
+  "live": "NO",
+  "chatgpt_adjudication_recorded": {
+    "source_identity_readiness": "CONDITIONAL_ACCEPTED",
+    "shadow_approved": false,
+    "production_collection_approved": false,
+    "collector_development_paused": true,
+    "historical_path": {
+      "spec": "FROZEN",
+      "materialization": "FAIL",
+      "four_factor_historical_research": "BLOCKED_PIT_DATA",
+      "accepted_option": "C"
+    },
+    "ic_train_backtest": "NO",
+    "package_is_decision_evidence_not_shadow": true
+  },
+  "authorizations": {
+    "source_authorization_decision_evidence_authorized": true,
+    "shadow_collection_authorized": false,
+    "production_collection_authorized": false,
+    "collector_development_authorized": false,
+    "factor_calculation_authorized": false,
+    "ic_authorized": false,
+    "training_authorized": false,
+    "backtest_authorized": false,
+    "parameter_search_authorized": false,
+    "paper_authorized": false,
+    "live_authorized": false,
+    "modify_available_time_authorized": false,
+    "modify_spec_authorized": false,
+    "modify_materialization_authorized": false,
+    "ai_relay_by_worker": false
+  },
+  "three_questions": {
+    "1_source_scope_candidate": {
+      "status": "EVIDENCE_COMPLETE",
+      "csi300_ever_bse_n": 0,
+      "csi300_asof_bse_n_all_zero": true,
+      "csi300_exclude_bse_coverage_loss_share": 0.0,
+      "all_universe_2025_12_08_bse_share": 0.05217868912486269,
+      "csiall_2025_12_08_bse_share": 0.03697805022740755,
+      "exclusion_declared_harmless": false,
+      "candidate_scope_suggested_fact": "CNINFO+SSE+SZSE_without_BSE_for_CSI300_zero_loss_not_authorization"
+    },
+    "2_compliance_authorization_status": {
+      "status": "EVIDENCE_COMPLETE_WITH_UNVERIFIED",
+      "CNINFO": {
+        "auto_access": "UNVERIFIED",
+        "rate_limit": "UNVERIFIED",
+        "raw_save": "UNVERIFIED",
+        "long_term_archive": "UNVERIFIED",
+        "official_api": "UNVERIFIED"
+      },
+      "SSE": {
+        "auto_access": "UNVERIFIED",
+        "rate_limit": "UNVERIFIED",
+        "raw_save": "UNVERIFIED",
+        "long_term_archive": "UNVERIFIED",
+        "official_api": "UNVERIFIED"
+      },
+      "SZSE": {
+        "auto_access": "UNVERIFIED",
+        "rate_limit": "UNVERIFIED",
+        "raw_save": "UNVERIFIED",
+        "long_term_archive": "UNVERIFIED",
+        "official_api": "UNVERIFIED"
+      },
+      "BSE": {
+        "auto_access": "UNVERIFIED",
+        "anti_bot_bypass": "BLOCKED",
+        "rate_limit": "UNVERIFIED",
+        "raw_save": "UNVERIFIED",
+        "long_term_archive": "UNVERIFIED",
+        "official_api": "UNVERIFIED",
+        "list_contract_upstream": "FAIL"
+      },
+      "human_tos_signed": false
+    },
+    "3_instrument_identity_offline": {
+      "status": "TESTS_PASS",
+      "n_tests_run": 9,
+      "n_failures": 0,
+      "n_errors": 0,
+      "was_successful": true,
+      "production_write_path": false,
+      "factor_pipeline_wired": false
+    }
+  },
+  "checks": {
+    "three_questions_documented": "PASS",
+    "gaps_marked_unverified": "PASS",
+    "identity_offline_tests_pass": "PASS",
+    "no_shadow_collection": "PASS",
+    "no_production_ledger_write": "PASS",
+    "no_collector_development_expansion": "PASS",
+    "no_bse_anti_bot_bypass": "PASS",
+    "no_factor_ic_train_backtest": "PASS",
+    "status_not_pit_ready": "PASS",
+    "shadow_false": "PASS",
+    "production_false": "PASS",
+    "spec_not_modified": "PASS",
+    "materialization_core_hash_unchanged": "PASS",
+    "forward_unchanged": "PASS",
+    "available_time_not_modified": "PASS",
+    "worker_did_not_ai_relay": "PASS",
+    "did_not_claim_exclusion_harmless": "PASS"
+  },
+  "materialization_hash_check": {
+    "sha256sums_present": true,
+    "checked_files": 42,
+    "core_mismatch_n": 0,
+    "core_mismatches": [],
+    "match": true,
+    "audit_did_not_write_materialization": true
+  },
+  "key_constraints": {
+    "accept_C": true,
+    "production_collection_authorized": false,
+    "shadow_collection_authorized": false,
+    "collector_development_authorized": false,
+    "pit_ready": false,
+    "paper": "NO",
+    "live": "NO"
+  },
+  "note": "Decision evidence only. CONDITIONAL readiness accepted upstream; Shadow/production not approved. Compliance ToS remain UNVERIFIED. CSI300 exclude-BSE coverage loss is 0 but not declared globally harmless."
+}

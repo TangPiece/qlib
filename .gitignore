@@ -5,7 +5,6 @@ __pycache__/
 *.pyd
 *.so
 *.ipynb
-!examples/flow_monitor/dashboard.ipynb
 .ipynb_checkpoints
 _build
 build/
@@ -59,29 +58,31 @@ node_modules/
 .jobs/
 /.venv.py39.bak
 
-# L2 原料与宽表（约 70G，不进 git）
-/data/level2_raw/
-/data/level2_staging/
+# 本地数据仓库整体不进 git
+/data/
 
-# 财务因子 staging / 日宽表
-/data/fundamental_staging/
+# 研究产物只纳入报告、脚本、配置和 gate.json，明细数据留在本地
+/examples/factor_lab_output/**
+!/examples/factor_lab_output/**/
+!/examples/factor_lab_output/**/*.md
+!/examples/factor_lab_output/**/*.py
+!/examples/factor_lab_output/**/*.yaml
+!/examples/factor_lab_output/**/*.sh
+!/examples/factor_lab_output/**/gate.json
+# 上面放行子目录后，重新排除缓存和实验记录
+/examples/factor_lab_output/**/__pycache__/
+/examples/factor_lab_output/**/mlruns/
 
-/data/A股上市公司财务数据/
-/data/中国电力年鉴/
-
-# 资金流向监测 staging
-# /data/flow_staging/
-
-# 资金配置研究 V2（四层数据，不进 git）
-/data/alloc_v2/
+# 系统文件与训练日志
+.DS_Store
+/catboost_info/
+/.cursor/*.log
 
 # 评估结果
 /examples/benchmarks/LightGBM/eval_output/
-!examples/alloc_v2/*.ipynb
 
 examples/benchmarks/_factor_sweep/logs
 
 # get_or_create_path 在 ~/tmp 不可写时的临时权重
 .qlib_tmp/
-data/A股数据/_parquet/
 .vendor_py/

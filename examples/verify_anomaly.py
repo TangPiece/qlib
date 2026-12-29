@@ -25,9 +25,10 @@ _CATEGORY_NAME = {
     "performance": "模型表现",
     "holdings": "持仓",
     "split": "切分口径",
+    "decoupling": "收益与信号",
 }
 
-# 阈值写进 anomaly_rules.json，页面和文件使用同一套，避免口头规则和代码不一致。
+# 阈值写进 anomaly_rules.json。依赖 TopK / horizon 的项在 resolve_thresholds 里按 Run 覆盖。
 RULES: Dict[str, Any] = {
     "robust_z": "0.6745 * (x - median) / scale。scale 优先用 MAD；MAD 为 0 时改用 IQR，并在记录里写明方法。",
     "robust_z_bands": {"pass": "<3", "info": "[3,4)", "warning": "[4,6)", "extreme": ">=6"},
@@ -35,8 +36,9 @@ RULES: Dict[str, Any] = {
     "monthly_outlier_ic": -0.03,
     "monthly_spike_ic": 0.10,
     "low_sample_month_days": 15,
-    "low_sample_year_days": 214,
-    "ic_streak_negative_days": 10,
+    "low_sample_year_ratio": 0.90,
+    "ic_streak_info_days": 10,
+    "ic_streak_warning_days": 20,
     "ic_near_zero_abs": 0.005,
     "ic_near_zero_window": 63,
     "ic_history_min_days": 42,
@@ -44,21 +46,134 @@ RULES: Dict[str, Any] = {
     "ic_history_min_window": 63,
     "ic_rank_divergence_abs": 0.01,
     "coverage_warning_abs_z": 4.0,
-    "concentration_warning": 0.20,
-    "high_concentration": 0.30,
+    # 下面两项是默认占位；有 TopK 时按 2/topk、3/topk 覆盖
+    "concentration_mult_warn": 2.0,
+    "concentration_mult_high": 3.0,
     "industry_concentration": 0.40,
-    "cost_burden": 0.30,
+    "cost_burden_annual": 0.06,
+    "annualization_days": 238,
     "long_hold_days": 120,
-    "label_tail_dates": 10,
     "label_tail_share": 0.80,
+    "default_label_horizon": 2,
+    "monotonicity_min_spread": 5e-4,
+    "decoupling_multiple": 3.0,
+    "decoupling_eps": 1e-4,
+    "strong_ic_mult": 3.0,
+    "benchmark_abs_annual": 0.30,
+    "extreme_persist_days": 5,
+    "industry_sources": [
+        "console/data/ref/csi300_sw_l1_industry_intervals.parquet",
+        "console/data/ref/sw_l1_industry_intervals.parquet",
+    ],
     "notes": [
+        "阈值按本 Run 的 TopK / label horizon / 日频 PortAna 自适应；换策略须重跑验证。",
         "不规定预测分数必须落在 -1 到 1。",
         "不在未知标签定义时给收益设固定上下限。",
         "年化和月度 IC 的标记是模型表现，不是已确认的数据错误。",
+        "收益-信号脱节是泄漏待查标记，不是交易资格结论。",
         "持仓集中只是风险提示，不是策略资格 Gate。",
         "持股天数长不能当成卖不出去。",
     ],
 }
+
+
+def parse_label_horizon(label_expr: Any) -> Tuple[int, bool]:
+    """从 label 表达式解析最大前瞻 Ref($close,-N)。解析失败返回默认 horizon。"""
+    import re
+
+    text = label_expr if isinstance(label_expr, str) else json.dumps(label_expr, ensure_ascii=False)
+    found = [int(item) for item in re.findall(r"Ref\(\s*\$close\s*,\s*-(\d+)\s*\)", text, flags=re.I)]
+    if not found:
+        return int(RULES["default_label_horizon"]), False
+    return max(found), True
+
+
+def resolve_strategy_context(
+    *,
+    config: Optional[Dict[str, Any]] = None,
+    holdings: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """从 recorder config 抽出 TopK 和 label horizon；缺失时用持仓均值回退。"""
+    topk = None
+    label_expr = None
+    source = "missing"
+    if isinstance(config, dict):
+        strategy = ((config.get("port_analysis_config") or {}).get("strategy") or {})
+        kwargs = strategy.get("kwargs") if isinstance(strategy, dict) else {}
+        if isinstance(kwargs, dict) and kwargs.get("topk") is not None:
+            try:
+                topk = int(kwargs["topk"])
+                source = "config.port_analysis_config.strategy.kwargs.topk"
+            except (TypeError, ValueError):
+                topk = None
+        label_expr = (config.get("data_handler_config") or {}).get("label")
+        if label_expr is None:
+            try:
+                label_expr = (
+                    ((config.get("task") or {}).get("dataset") or {})
+                    .get("kwargs", {})
+                    .get("handler", {})
+                    .get("kwargs", {})
+                    .get("label")
+                )
+            except AttributeError:
+                label_expr = None
+    if topk is None:
+        avg_hold = _num(((holdings or {}).get("summary") or {}).get("avg_n_hold"))
+        if avg_hold is not None and avg_hold > 0:
+            topk = max(1, int(round(avg_hold)))
+            source = "holdings.avg_n_hold"
+    horizon, horizon_ok = parse_label_horizon(label_expr)
+    return {
+        "topk": topk,
+        "topk_source": source,
+        "label_expr": label_expr,
+        "label_horizon": horizon,
+        "label_horizon_parsed": horizon_ok,
+        "label_tail_dates": max(int(horizon), 1) + 1,
+    }
+
+
+def resolve_thresholds(context: Dict[str, Any]) -> Dict[str, Any]:
+    """把基础 RULES 和本 Run 上下文合成实际阈值，写入 anomaly_rules.json。"""
+    resolved = dict(RULES)
+    topk = context.get("topk")
+    if topk:
+        resolved["concentration_warning"] = float(RULES["concentration_mult_warn"]) / float(topk)
+        resolved["high_concentration"] = float(RULES["concentration_mult_high"]) / float(topk)
+        resolved["topk"] = int(topk)
+    else:
+        # 没有 TopK 时不假装有固定 20%/30% 的策略无关阈值
+        resolved["concentration_warning"] = None
+        resolved["high_concentration"] = None
+        resolved["topk"] = None
+    resolved["label_horizon"] = int(context.get("label_horizon") or RULES["default_label_horizon"])
+    resolved["label_tail_dates"] = int(context.get("label_tail_dates") or (resolved["label_horizon"] + 1))
+    resolved["profile"] = (
+        f"阈值按本 Run 自适应：TopK={resolved['topk']}（{context.get('topk_source')}），"
+        f"label_horizon={resolved['label_horizon']}，尾窗={resolved['label_tail_dates']} 日，"
+        f"年化成本阈值={RULES['cost_burden_annual']}，年样本比例={RULES['low_sample_year_ratio']}。"
+        "换策略须重跑验证。"
+    )
+    return resolved
+
+
+def pick_industry_path(preferred: Optional[Path], examples_root: Path) -> Optional[Path]:
+    """按清单挑第一个可读的行业映射。"""
+    candidates: List[Path] = []
+    if preferred is not None:
+        candidates.append(Path(preferred))
+    for rel in RULES.get("industry_sources") or []:
+        candidates.append(examples_root / rel)
+    seen = set()
+    for path in candidates:
+        key = str(path.resolve()) if path.exists() else str(path)
+        if key in seen:
+            continue
+        seen.add(key)
+        if path.is_file():
+            return path
+    return None
 
 
 def _num(value: Any) -> Optional[float]:
@@ -199,16 +314,17 @@ def _reconcile(pred: pd.DataFrame, label: pd.DataFrame) -> Dict[str, Any]:
     }
 
 
-def _label_nan_location(pred: pd.DataFrame, label: pd.DataFrame) -> Dict[str, Any]:
-    """看标签缺失是堆在样本尾巴，还是散落在更早的日期。"""
+def _label_nan_location(pred: pd.DataFrame, label: pd.DataFrame, tail_dates: int) -> Dict[str, Any]:
+    """看标签缺失是堆在样本尾巴，还是散落在更早的日期。尾窗长度由 label horizon 决定。"""
     score = pred["score"]
     target = label["label"].replace([np.inf, -np.inf], np.nan)
     both = score.index.intersection(target.index)
     nan_index = target.loc[both][target.loc[both].isna()].index
     if len(nan_index) == 0:
-        return {"n": 0, "internal_n": 0, "tail_share": None, "tail_dates": []}
+        return {"n": 0, "internal_n": 0, "tail_share": None, "tail_dates": [], "examples": []}
     all_dates = _dates_of(score.index.union(target.index)).unique().sort_values()
-    tail = set(all_dates[-RULES["label_tail_dates"] :])
+    n_tail = max(1, int(tail_dates))
+    tail = set(all_dates[-n_tail:])
     nan_dates = _dates_of(nan_index)
     internal_mask = ~pd.Index(nan_dates).isin(tail)
     internal = int(internal_mask.sum())
@@ -230,7 +346,7 @@ def _label_nan_location(pred: pd.DataFrame, label: pd.DataFrame) -> Dict[str, An
         "n": int(len(nan_index)),
         "internal_n": internal,
         "tail_share": _num(1.0 - internal / len(nan_index)),
-        "tail_dates": [str(pd.Timestamp(item).date()) for item in list(all_dates[-RULES["label_tail_dates"] :])],
+        "tail_dates": [str(pd.Timestamp(item).date()) for item in list(all_dates[-n_tail:])],
         "examples": examples,
     }
 
@@ -399,34 +515,37 @@ def _ic_anomaly(ic_df: pd.DataFrame, register: _Register) -> pd.DataFrame:
         z_values[pos] = float(_robust_z_values(np.array([ic[pos]]), median, scale)[0])
     frame["ic_z"] = z_values
     frame["ic_method"] = methods
-    # 连续负 IC：NaN 中断，不把缺失日算成负值
+    # 连续负 IC：日度 IC 有自相关，10 日只作 INFO，20 日才升 WARNING
     streak = 0
     streak_start = None
     negative_runs: List[Tuple[int, int, int]] = []
+    info_days = int(RULES["ic_streak_info_days"])
+    warn_days = int(RULES["ic_streak_warning_days"])
     for pos, value in enumerate(ic):
         if np.isfinite(value) and value < 0:
             if streak == 0:
                 streak_start = pos
             streak += 1
         else:
-            if streak >= RULES["ic_streak_negative_days"] and streak_start is not None:
+            if streak >= info_days and streak_start is not None:
                 negative_runs.append((streak_start, pos - 1, streak))
             streak = 0
             streak_start = None
-    if streak >= RULES["ic_streak_negative_days"] and streak_start is not None:
+    if streak >= info_days and streak_start is not None:
         negative_runs.append((streak_start, len(ic) - 1, streak))
     for start, end, length in negative_runs:
         flags[start : end + 1] = "IC_NEGATIVE_STREAK"
+        severity = "WARNING" if length >= warn_days else "INFO"
         register.add(
             flag_code="IC_NEGATIVE_STREAK",
             category="performance",
-            severity="WARNING",
+            severity=severity,
             date=f"{pd.Timestamp(frame.iloc[start]['date']).date()}~{pd.Timestamp(frame.iloc[end]['date']).date()}",
             field="ic",
             observed_value=length,
-            reference_value=RULES["ic_streak_negative_days"],
-            rule=f"连续 IC<0 达到 {RULES['ic_streak_negative_days']} 个有效交易日",
-            explanation="这是预测能力的连续偏弱，不是原始数据错误。",
+            reference_value={"info": info_days, "warning": warn_days},
+            rule=f"连续 IC<0：>={info_days} 日 INFO，>={warn_days} 日 WARNING",
+            explanation="连续负 IC 更像风格失配或信号偏弱，不是原始数据错误。",
             source_artifact="pred.pkl+label.pkl",
         )
     divergence = []
@@ -533,21 +652,40 @@ def _slice_ic(ic_df: pd.DataFrame, start: Optional[str], end: Optional[str]) -> 
     }
 
 
+def _year_expected_days(pred: Optional[pd.DataFrame], year: int) -> Optional[int]:
+    """该年在对齐样本里实际出现的唯一交易日数，用作当年日历预期。"""
+    if pred is None or pred.empty:
+        return None
+    dates = _dates_of(pred.index)
+    mask = dates.year == int(year)
+    if not mask.any():
+        return None
+    return int(pd.DatetimeIndex(dates[mask]).nunique())
+
+
 def _period_flags(
     prediction: Dict[str, Any],
     ranking: Dict[str, Any],
     register: _Register,
+    *,
+    pred: Optional[pd.DataFrame] = None,
+    thresholds: Optional[Dict[str, Any]] = None,
 ) -> Tuple[Dict[str, List[Dict[str, str]]], Dict[str, List[Dict[str, str]]]]:
     """年、月表现标记。这些 code 都属于模型表现，不写成 DATA_ERROR。"""
+    thr = thresholds or RULES
     by_year_rank = {int(block["year"]): block for block in ranking.get("quantile_by_year") or []}
     yearly_flags: Dict[str, List[Dict[str, str]]] = {}
+    mono_fail_years: List[Dict[str, Any]] = []
     for row in prediction.get("yearly") or []:
         year = str(row.get("year"))
+        year_int = int(row.get("year"))
         marks: List[Dict[str, str]] = []
         ic_mean = _num(row.get("ic_mean"))
         ric_mean = _num(row.get("rank_ic_mean"))
         n_days = int(row.get("n_days") or 0)
-        if n_days and n_days < int(RULES["low_sample_year_days"]):
+        expected = _year_expected_days(pred, year_int)
+        ratio = float(thr.get("low_sample_year_ratio") or RULES["low_sample_year_ratio"])
+        if expected and n_days and n_days < ratio * expected:
             marks.append({"code": "LOW_SAMPLE", "severity": "INFO"})
             register.add(
                 flag_code="LOW_SAMPLE",
@@ -556,9 +694,9 @@ def _period_flags(
                 date=year,
                 field="n_days",
                 observed_value=n_days,
-                reference_value=RULES["low_sample_year_days"],
-                rule=f"该年有效 IC 天数少于 {RULES['low_sample_year_days']}（约 238 的 90%）",
-                explanation="不满一年仍可能被年化外推。数字可以看，不能当成完整年度。",
+                reference_value={"expected_days": expected, "ratio": ratio},
+                rule=f"该年有效 IC 天数 < {ratio:.0%} × 样本内该年交易日数",
+                explanation="不满当年样本日历仍可能被年化外推。数字可以看，不能当成完整年度。",
                 source_artifact="pred.pkl+label.pkl",
             )
         if ic_mean is not None and ic_mean < 0:
@@ -575,7 +713,7 @@ def _period_flags(
                 explanation="该年预测方向整体为负。这是表现异常，不是数据错误。",
                 source_artifact="pred.pkl+label.pkl",
             )
-        elif ic_mean is not None and abs(ic_mean) < float(RULES["low_signal_abs_ic"]):
+        elif ic_mean is not None and abs(ic_mean) < float(thr["low_signal_abs_ic"]):
             marks.append({"code": "LOW_SIGNAL", "severity": "WARNING"})
             register.add(
                 flag_code="LOW_SIGNAL",
@@ -584,8 +722,8 @@ def _period_flags(
                 date=year,
                 field="ic",
                 observed_value=ic_mean,
-                reference_value=RULES["low_signal_abs_ic"],
-                rule=f"年度 IC 绝对值 < {RULES['low_signal_abs_ic']}",
+                reference_value=thr["low_signal_abs_ic"],
+                rule=f"年度 IC 绝对值 < {thr['low_signal_abs_ic']}",
                 explanation="该年预测和未来收益几乎无线性关系。不代表行情缺失。",
                 source_artifact="pred.pkl+label.pkl",
             )
@@ -603,48 +741,89 @@ def _period_flags(
                 explanation="该年排序方向为负。这是选股排序问题，不是已确认的数据错误。",
                 source_artifact="pred.pkl+label.pkl",
             )
-        block = by_year_rank.get(int(row.get("year")))
+        block = by_year_rank.get(year_int)
+        means = {item.get("q"): _num(item.get("mean_label")) for item in (block or {}).get("rows") or []}
+        q1, q5 = means.get("Q1"), means.get("Q5")
+        spread = None if q1 is None or q5 is None else abs(q5 - q1)
+        min_spread = float(thr.get("monotonicity_min_spread") or RULES["monotonicity_min_spread"])
         if block is not None and block.get("monotonic") is False:
-            marks.append({"code": "MONOTONICITY_FAIL", "severity": "WARNING"})
+            # 价差太小的偶然破坏不进页面，避免每年一条 WARNING 造成麻木
+            if spread is not None and spread < min_spread:
+                pass
+            else:
+                mono_fail_years.append({"year": year_int, "spread": spread, "q1": q1, "q5": q5})
+                marks.append({"code": "MONOTONICITY_FAIL", "severity": "INFO"})
+        if q1 is not None and q5 is not None and q1 > q5:
+            marks.append({"code": "TOP_BOTTOM_INVERSION", "severity": "WARNING"})
             register.add(
-                flag_code="MONOTONICITY_FAIL",
+                flag_code="TOP_BOTTOM_INVERSION",
                 category="performance",
                 severity="WARNING",
                 date=year,
                 field="quantile",
-                observed_value=False,
-                reference_value=True,
-                rule="Q1 到 Q5 的平均标签不是不下降的",
-                explanation="五分组没有单调排序。这是模型排序能力问题。",
+                observed_value={"Q1": q1, "Q5": q5},
+                reference_value="Q5>=Q1",
+                rule="Q1 平均标签 > Q5 平均标签",
+                explanation="预测分数最低的一组反而优于最高的一组。保留原值，只标记待归因。",
                 source_artifact="pred.pkl+label.pkl",
+                examples=[{"date": year, "field": "Q1", "value": q1}, {"date": year, "field": "Q5", "value": q5}],
             )
-        if block is not None:
-            means = {item.get("q"): _num(item.get("mean_label")) for item in block.get("rows") or []}
-            q1, q5 = means.get("Q1"), means.get("Q5")
-            if q1 is not None and q5 is not None and q1 > q5:
-                marks.append({"code": "TOP_BOTTOM_INVERSION", "severity": "WARNING"})
-                register.add(
-                    flag_code="TOP_BOTTOM_INVERSION",
-                    category="performance",
-                    severity="WARNING",
-                    date=year,
-                    field="quantile",
-                    observed_value={"Q1": q1, "Q5": q5},
-                    reference_value="Q5>=Q1",
-                    rule="Q1 平均标签 > Q5 平均标签",
-                    explanation="预测分数最低的一组反而优于最高的一组。保留原值，只标记待归因。",
-                    source_artifact="pred.pkl+label.pkl",
-                    examples=[{"date": year, "field": "Q1", "value": q1}, {"date": year, "field": "Q5", "value": q5}],
-                )
         if marks:
             yearly_flags[year] = marks
+    # 单年单调失败只 INFO；连续两年及以上升 WARNING 汇总一条
+    mono_fail_years.sort(key=lambda item: item["year"])
+    for item in mono_fail_years:
+        year = str(item["year"])
+        register.add(
+            flag_code="MONOTONICITY_FAIL",
+            category="performance",
+            severity="INFO",
+            date=year,
+            field="quantile",
+            observed_value={"monotonic": False, "spread": item["spread"]},
+            reference_value={"min_spread": min_spread},
+            rule=f"单年五分组不单调且 |Q5-Q1| >= {min_spread}：INFO；连续≥2 年另升 WARNING",
+            explanation="单年偶然破坏单调性很常见。这是模型排序噪声，不是数据错误。",
+            source_artifact="pred.pkl+label.pkl",
+        )
+    consecutive = []
+    run: List[Dict[str, Any]] = []
+    for item in mono_fail_years:
+        if run and item["year"] == run[-1]["year"] + 1:
+            run.append(item)
+        else:
+            if len(run) >= 2:
+                consecutive.append(list(run))
+            run = [item]
+    if len(run) >= 2:
+        consecutive.append(run)
+    for group in consecutive:
+        years = [str(item["year"]) for item in group]
+        for year in years:
+            marks = yearly_flags.setdefault(year, [])
+            for mark in marks:
+                if mark["code"] == "MONOTONICITY_FAIL":
+                    mark["severity"] = "WARNING"
+        register.add(
+            flag_code="MONOTONICITY_FAIL",
+            category="performance",
+            severity="WARNING",
+            date="~".join(years),
+            field="quantile",
+            observed_value={"years": years},
+            reference_value=2,
+            rule="连续 ≥2 个自然年五分组不单调",
+            explanation="连续多年排序不单调，比单年偶然破坏更值得复核。仍是表现问题，不是数据错误。",
+            source_artifact="pred.pkl+label.pkl",
+            examples=[{"date": str(item["year"]), "field": "spread", "value": item["spread"]} for item in group[:8]],
+        )
     monthly_flags: Dict[str, List[Dict[str, str]]] = {}
     for row in prediction.get("monthly") or []:
         month = str(row.get("month"))
         marks = []
         ic_mean = _num(row.get("ic_mean"))
         n_days = int(row.get("n_days") or 0)
-        if n_days and n_days < int(RULES["low_sample_month_days"]):
+        if n_days and n_days < int(thr["low_sample_month_days"]):
             marks.append({"code": "LOW_SAMPLE", "severity": "INFO"})
             register.add(
                 flag_code="LOW_SAMPLE",
@@ -653,12 +832,12 @@ def _period_flags(
                 date=month,
                 field="n_days",
                 observed_value=n_days,
-                reference_value=RULES["low_sample_month_days"],
-                rule=f"该月有效 IC 天数少于 {RULES['low_sample_month_days']}",
+                reference_value=thr["low_sample_month_days"],
+                rule=f"该月有效 IC 天数少于 {thr['low_sample_month_days']}",
                 explanation="样本太短，单月 IC 容易被几天拉动。",
                 source_artifact="pred.pkl+label.pkl",
             )
-        if ic_mean is not None and ic_mean < float(RULES["monthly_outlier_ic"]):
+        if ic_mean is not None and ic_mean < float(thr["monthly_outlier_ic"]):
             marks.append({"code": "MONTHLY_OUTLIER", "severity": "WARNING"})
             register.add(
                 flag_code="MONTHLY_OUTLIER",
@@ -667,12 +846,12 @@ def _period_flags(
                 date=month,
                 field="ic",
                 observed_value=ic_mean,
-                reference_value=RULES["monthly_outlier_ic"],
-                rule=f"月度 IC < {RULES['monthly_outlier_ic']}",
+                reference_value=thr["monthly_outlier_ic"],
+                rule=f"月度 IC < {thr['monthly_outlier_ic']}",
                 explanation="该月预测明显偏负。先当表现异常复核，不直接改数据。",
                 source_artifact="pred.pkl+label.pkl",
             )
-        if ic_mean is not None and ic_mean > float(RULES["monthly_spike_ic"]):
+        if ic_mean is not None and ic_mean > float(thr["monthly_spike_ic"]):
             marks.append({"code": "MONTHLY_SPIKE", "severity": "INFO"})
             register.add(
                 flag_code="MONTHLY_SPIKE",
@@ -681,8 +860,8 @@ def _period_flags(
                 date=month,
                 field="ic",
                 observed_value=ic_mean,
-                reference_value=RULES["monthly_spike_ic"],
-                rule=f"月度 IC > {RULES['monthly_spike_ic']}",
+                reference_value=thr["monthly_spike_ic"],
+                rule=f"月度 IC > {thr['monthly_spike_ic']}",
                 explanation="该月 IC 异常地高。若同时天数很少，更不能外推。",
                 source_artifact="pred.pkl+label.pkl",
             )
@@ -696,10 +875,13 @@ def _holdings_flags(
     holdings_daily: pd.DataFrame,
     positions: Any,
     portana: Dict[str, Any],
-    industry_path: Path,
+    industry_path: Optional[Path],
     register: _Register,
+    *,
+    thresholds: Optional[Dict[str, Any]] = None,
 ) -> pd.DataFrame:
     """持仓与成本只做风险提示。超过 TopK 的持股数不在这里判错。"""
+    thr = thresholds or RULES
     frame = holdings_daily.copy() if isinstance(holdings_daily, pd.DataFrame) else pd.DataFrame()
     if not frame.empty:
         frame["flag"] = ""
@@ -737,36 +919,54 @@ def _holdings_flags(
                 )
     summary = holdings.get("summary") or {}
     max_weight = _num(summary.get("avg_max_weight"))
-    if max_weight is not None and max_weight > float(RULES["high_concentration"]):
-        code, severity = "HIGH_CONCENTRATION", "WARNING"
-    elif max_weight is not None and max_weight > float(RULES["concentration_warning"]):
-        code, severity = "CONCENTRATION_WARNING", "WARNING"
-    else:
-        code, severity = "CONCENTRATION_WARNING", "PASS"
-    if max_weight is not None:
+    warn_th = thr.get("concentration_warning")
+    high_th = thr.get("high_concentration")
+    topk = thr.get("topk")
+    if max_weight is not None and warn_th is None:
+        register.add(
+            flag_code="STRATEGY_CONTEXT_UNVERIFIED",
+            category="holdings",
+            severity="INFO",
+            field="avg_max_weight",
+            observed_value=max_weight,
+            rule="集中度阈值需要 TopK；本 Run 读不到 TopK，跳过自适应阈值",
+            explanation="平均最大权重已观测，但没有 TopK 就无法判断是否偏离等权结构。",
+            source_artifact="positions_normal",
+        )
+    elif max_weight is not None:
+        if high_th is not None and max_weight > float(high_th):
+            code, severity, ref = "HIGH_CONCENTRATION", "WARNING", high_th
+        elif warn_th is not None and max_weight > float(warn_th):
+            code, severity, ref = "CONCENTRATION_WARNING", "WARNING", warn_th
+        else:
+            code, severity, ref = "CONCENTRATION_WARNING", "PASS", warn_th
         register.add(
             flag_code=code,
             category="holdings",
             severity=severity,
             field="avg_max_weight",
             observed_value=max_weight,
-            reference_value=RULES["concentration_warning"] if severity == "PASS" or code == "CONCENTRATION_WARNING" else RULES["high_concentration"],
-            rule="平均最大单股权重 >20% 为 CONCENTRATION_WARNING，>30% 为 HIGH_CONCENTRATION",
+            reference_value=ref,
+            rule=f"平均最大单股权重 > {thr.get('concentration_mult_warn')} / TopK 为 WARNING，> {thr.get('concentration_mult_high')} / TopK 为 HIGH（TopK={topk}）",
             explanation="原策略未必等权。这是集中风险提示，不是持仓文件错误，也不是交易资格结论。",
             source_artifact="positions_normal",
         )
     cum_cost = _num(portana.get("cum_cost"))
-    if cum_cost is not None:
-        severity = "WARNING" if cum_cost >= float(RULES["cost_burden"]) else "PASS"
+    n_days = int(portana.get("n_days") or 0)
+    ann_days = float(thr.get("annualization_days") or RULES["annualization_days"])
+    cost_limit = float(thr.get("cost_burden_annual") or RULES["cost_burden_annual"])
+    if cum_cost is not None and n_days > 0:
+        annual_cost = cum_cost / n_days * ann_days
+        severity = "WARNING" if annual_cost >= cost_limit else "PASS"
         register.add(
             flag_code="COST_BURDEN",
             category="holdings",
             severity=severity,
-            field="cum_cost",
-            observed_value=cum_cost,
-            reference_value=RULES["cost_burden"],
-            rule=f"report 里成本的算术累计 >= {RULES['cost_burden']}",
-            explanation="成本占比高，值得核对费率设置。这不是数据损坏结论。",
+            field="annualized_cost",
+            observed_value={"annualized_cost": annual_cost, "cum_cost": cum_cost, "n_days": n_days},
+            reference_value=cost_limit,
+            rule=f"年化成本 = cum_cost / n_days × {int(ann_days)} >= {cost_limit}",
+            explanation="用年化成本比较不同回测长度。累计成本只作观测。这不是数据损坏结论。",
             source_artifact=str(portana.get("report_file") or "report_normal"),
         )
     _long_hold_flag(positions, register)
@@ -817,16 +1017,16 @@ def _long_hold_flag(positions: Any, register: _Register) -> None:
     )
 
 
-def _industry_flag(positions: Any, industry_path: Path, register: _Register) -> None:
+def _industry_flag(positions: Any, industry_path: Optional[Path], register: _Register) -> None:
     """有行业区间映射才算集中度。没有映射就明确写成不可验证。"""
-    if not industry_path.is_file():
+    if industry_path is None or not Path(industry_path).is_file():
         register.add(
             flag_code="INDUSTRY_UNVERIFIED",
             category="holdings",
             severity="INFO",
             field="industry_weight",
             rule="仅在申万一级区间映射可读时计算行业集中",
-            explanation=f"找不到行业映射 {industry_path.name}，本项不可验证。",
+            explanation=f"候选源 {RULES.get('industry_sources')} 都不可读，本项不可验证。",
             source_artifact="positions_normal",
         )
         return
@@ -986,8 +1186,12 @@ def _integrity_flags(
     dup_pred: int,
     dup_label: int,
     register: _Register,
+    *,
+    thresholds: Optional[Dict[str, Any]] = None,
 ) -> None:
     """缺失、无穷、重复、代码和未匹配。对账不平才是 ERROR。"""
+    thr = thresholds or RULES
+    tail_dates = int(thr.get("label_tail_dates") or RULES.get("label_tail_dates") or 3)
     if not (recon["pred_balanced"] and recon["label_balanced"]):
         register.add(
             flag_code="DATA_RECONCILIATION_ERROR",
@@ -1010,6 +1214,18 @@ def _integrity_flags(
             explanation="pred 与 label 的行数等式闭合。",
             source_artifact="pred.pkl+label.pkl",
         )
+    if int(recon.get("other") or 0) > 0:
+        register.add(
+            flag_code="RECONCILIATION_RESIDUAL",
+            category="data",
+            severity="WARNING",
+            field="other",
+            observed_value=recon["other"],
+            reference_value=0,
+            rule="对账『其余』桶非零：索引对齐但 score 为空且 label 有值",
+            explanation="等式可能仍闭合，但『其余』说明有预测空洞。需要单独核查这些行。",
+            source_artifact="pred.pkl+label.pkl",
+        )
     pred_nan = int(pred["score"].isna().sum())
     label_nan = int(label["label"].replace([np.inf, -np.inf], np.nan).isna().sum())
     pred_inf = int(np.isinf(pd.to_numeric(pred["score"], errors="coerce")).sum())
@@ -1027,7 +1243,7 @@ def _integrity_flags(
             source_artifact="pred.pkl",
         )
     if label_nan:
-        location = _label_nan_location(pred, label)
+        location = _label_nan_location(pred, label, tail_dates)
         internal = int(location["internal_n"])
         if internal > 0:
             register.add(
@@ -1037,7 +1253,7 @@ def _integrity_flags(
                 field="label",
                 observed_value=internal,
                 reference_value=location["n"],
-                rule=f"标签缺失没有集中在最后 {RULES['label_tail_dates']} 个交易日",
+                rule=f"标签缺失没有集中在最后 {tail_dates} 个交易日（由 label horizon 决定）",
                 explanation="历史日期里也有空标签，需要检查行情缺口或标签计算，不能只当成样本尾巴。",
                 source_artifact="label.pkl",
                 examples=location.get("examples") or [],
@@ -1050,7 +1266,7 @@ def _integrity_flags(
                 field="label",
                 observed_value=location["n"],
                 reference_value=location["tail_share"],
-                rule=f"至少 {RULES['label_tail_share']:.0%} 的空标签落在最后 {RULES['label_tail_dates']} 个交易日",
+                rule=f"至少 {float(thr['label_tail_share']):.0%} 的空标签落在最后 {tail_dates} 个交易日",
                 explanation="空标签堆在样本末端，更像标签窗口还没走完，不像散落的历史缺口。",
                 source_artifact="label.pkl",
             )
@@ -1061,8 +1277,8 @@ def _integrity_flags(
             severity="WARNING",
             field="score/label",
             observed_value={"pred_inf": pred_inf, "label_inf": label_inf},
-            rule="Inf 行数非零",
-            explanation="无限值不参与有效匹配。保留原值，不在检测时替换回文件。",
+            rule="Inf 行数非零（独立于 NaN）",
+            explanation="Inf 几乎必然是计算错误（除零、对数等）。NaN 可能只是停牌或新股。保留原值，不回写文件。ERROR 仍只留给对账不平。",
             source_artifact="pred.pkl+label.pkl",
         )
     if dup_pred or dup_label:
@@ -1184,6 +1400,201 @@ def _examples_from_outliers(outliers: pd.DataFrame) -> List[Dict[str, Any]]:
     return rows
 
 
+def _extreme_rate_stats(outliers: pd.DataFrame, n_trading_days: int) -> Dict[str, Any]:
+    """截面极端值的触发率与持续在榜股票，供页面和元规则使用。"""
+    if outliers.empty or n_trading_days <= 0:
+        return {
+            "extreme_days": 0,
+            "extreme_rows": 0,
+            "warn_per_day": 0.0,
+            "persistent_instruments": [],
+        }
+    by_day = outliers.groupby("date").size()
+    persist = int(RULES["extreme_persist_days"])
+    instrument_days = outliers.groupby("instrument")["date"].nunique()
+    persistent = [
+        {"name": str(code), "n": int(count)}
+        for code, count in instrument_days[instrument_days >= persist].sort_values(ascending=False).head(20).items()
+    ]
+    return {
+        "extreme_days": int(by_day.shape[0]),
+        "extreme_rows": int(len(outliers)),
+        "warn_per_day": float(len(outliers) / n_trading_days),
+        "daily_counts": by_day.astype(float),
+        "persistent_instruments": persistent,
+    }
+
+
+def _extreme_governance(outliers: pd.DataFrame, n_trading_days: int, register: _Register) -> Dict[str, Any]:
+    """汇总极端值，并在日触发率相对自身中位数过高时打元规则。"""
+    stats = _extreme_rate_stats(outliers, n_trading_days)
+    if outliers.empty:
+        register.add(
+            flag_code="EXTREME_VALUE",
+            category="value",
+            severity="PASS",
+            field="score/label",
+            rule="日内 |RobustZ|>=4",
+            explanation="没有交易日出现达到阈值的截面极端值。",
+            source_artifact="pred.pkl+label.pkl",
+        )
+        return {key: value for key, value in stats.items() if key != "daily_counts"}
+    n_extreme = int((outliers["robust_z"].abs() >= 6).sum())
+    register.add(
+        flag_code="EXTREME_VALUE",
+        category="value",
+        severity="WARNING" if n_extreme else "INFO",
+        field="score/label",
+        observed_value={
+            "rows_abs_z_ge_4": int(len(outliers)),
+            "rows_abs_z_ge_6": n_extreme,
+            "warn_per_day": stats["warn_per_day"],
+            "extreme_days": stats["extreme_days"],
+        },
+        reference_value=4,
+        rule="日内 |RobustZ|>=4 记入 parquet；页面只保留一条汇总。3 到 4 只计入日表比例。",
+        explanation="极端分数或标签被标记后仍保留。没有把它们从预测文件里删掉。",
+        source_artifact="pred.pkl+label.pkl",
+        examples=_examples_from_outliers(outliers),
+    )
+    daily_counts = stats.get("daily_counts")
+    if isinstance(daily_counts, pd.Series) and len(daily_counts) >= 20:
+        median, scale, method = _robust_scale(daily_counts.to_numpy(dtype=float))
+        z = _robust_z_values(np.array([float(daily_counts.mean())]), median, scale)[0]
+        if np.isfinite(z) and z >= 4:
+            register.add(
+                flag_code="EXTREME_RATE_SPIKE",
+                category="value",
+                severity="WARNING",
+                field="warn_per_day",
+                observed_value={"mean_per_day": _num(daily_counts.mean()), "median_per_day": _num(median), "robust_z": _num(z)},
+                reference_value=4,
+                rule=f"日均 |Z|>=4 行数相对样本内日中位数的 RobustZ>={4}（尺度 {method}）",
+                explanation="截面极端值触发率异常升高，需要看是否换数据源或计算口径。",
+                source_artifact="pred.pkl+label.pkl",
+            )
+        elif stats["warn_per_day"] > 0:
+            register.add(
+                flag_code="EXTREME_RATE_SPIKE",
+                category="value",
+                severity="INFO",
+                field="warn_per_day",
+                observed_value={"warn_per_day": stats["warn_per_day"], "extreme_days": stats["extreme_days"]},
+                reference_value=_num(median) if np.isfinite(median) else None,
+                rule="报告截面极端值日均触发率，供告警频率治理",
+                explanation="A 股日截面上 |Z|>=4 并不罕见。看触发率走势，而不是每天逐条报警。",
+                source_artifact="pred.pkl+label.pkl",
+            )
+    if stats["persistent_instruments"]:
+        register.add(
+            flag_code="EXTREME_PERSISTENT_NAME",
+            category="value",
+            severity="INFO",
+            field="instrument",
+            observed_value=stats["persistent_instruments"][:5],
+            reference_value=RULES["extreme_persist_days"],
+            rule=f"同一股票在 >= {RULES['extreme_persist_days']} 个交易日出现 |RobustZ|>=4",
+            explanation="持续在榜的股票聚合报告，避免同一票日日占满登记表。",
+            source_artifact="pred.pkl+label.pkl",
+            examples=[
+                {"instrument": item["name"], "field": "n_days", "value": item["n"]}
+                for item in stats["persistent_instruments"][:8]
+            ],
+        )
+    return {key: value for key, value in stats.items() if key != "daily_counts"}
+
+
+def _decoupling_flags(
+    prediction: Dict[str, Any],
+    portana: Dict[str, Any],
+    holdings: Dict[str, Any],
+    register: _Register,
+    *,
+    thresholds: Optional[Dict[str, Any]] = None,
+    yearly_flags: Optional[Dict[str, List[Dict[str, str]]]] = None,
+) -> None:
+    """收益相对 IC 可解释量级是否脱节；并检查基准序列是否异常。"""
+    thr = thresholds or RULES
+    yearly_flags = yearly_flags if yearly_flags is not None else {}
+    by_ic = {int(row["year"]): row for row in prediction.get("yearly") or []}
+    topk = thr.get("topk")
+    avg_hold = _num(((holdings or {}).get("summary") or {}).get("avg_n_hold"))
+    n_names = float(topk or avg_hold or 0)
+    ann = float(thr.get("annualization_days") or RULES["annualization_days"])
+    multiple = float(thr.get("decoupling_multiple") or RULES["decoupling_multiple"])
+    eps = float(thr.get("decoupling_eps") or RULES["decoupling_eps"])
+    strong_ic = float(thr["low_signal_abs_ic"]) * float(thr.get("strong_ic_mult") or RULES["strong_ic_mult"])
+    bench_limit = float(thr.get("benchmark_abs_annual") or RULES["benchmark_abs_annual"])
+
+    missing_bench = portana.get("status") == "缺失" or not (portana.get("yearly") or [])
+    blocks = portana.get("blocks") or {}
+    bench_block = blocks.get("benchmark") if isinstance(blocks, dict) else None
+    if missing_bench or bench_block is None:
+        # 以实际序列为准：没有分年基准就标异常
+        if portana.get("status") != "缺失" and bench_block is None:
+            register.add(
+                flag_code="BENCHMARK_ANOMALY",
+                category="decoupling",
+                severity="WARNING",
+                field="benchmark",
+                rule="PortAna report 缺少可读的 benchmark 风险块或日频 bench 序列",
+                explanation="基准序列对齐可疑。这不是模型表现差，需要先核对 bench 列。",
+                source_artifact=str(portana.get("report_file") or "report_normal"),
+            )
+    for row in portana.get("yearly") or []:
+        year = int(row["year"])
+        bench = _num(row.get("annualized_bench"))
+        if bench is not None and abs(bench) > bench_limit:
+            register.add(
+                flag_code="BENCHMARK_ANOMALY",
+                category="decoupling",
+                severity="WARNING",
+                date=str(year),
+                field="annualized_bench",
+                observed_value=bench,
+                reference_value=bench_limit,
+                rule=f"基准年化收益绝对值 > {bench_limit}",
+                explanation="基准年收益超出常见区间，优先怀疑序列对齐或指数代码，而不是策略本身。",
+                source_artifact=str(portana.get("report_file") or "report_normal"),
+            )
+        ic_row = by_ic.get(year) or {}
+        ic_mean = _num(ic_row.get("ic_mean"))
+        excess = _num(row.get("annualized_excess_with_cost"))
+        sigma = _num(row.get("return_std"))
+        if sigma is None:
+            sigma = _num(row.get("label_std"))
+        if ic_mean is None or excess is None or n_names <= 0:
+            continue
+        if abs(ic_mean) >= strong_ic:
+            continue
+        if sigma is None or not np.isfinite(sigma) or sigma <= 0:
+            continue
+        expected = abs(ic_mean) * sigma * np.sqrt(n_names) * np.sqrt(ann)
+        limit = multiple * max(expected, eps)
+        if abs(excess) > limit:
+            mark = {"code": "RETURN_SIGNAL_DECOUPLING", "severity": "WARNING"}
+            yearly_flags.setdefault(str(year), []).append(mark)
+            register.add(
+                flag_code="RETURN_SIGNAL_DECOUPLING",
+                category="decoupling",
+                severity="WARNING",
+                date=str(year),
+                field="annualized_excess_with_cost",
+                observed_value={
+                    "excess": excess,
+                    "ic": ic_mean,
+                    "sigma": sigma,
+                    "n": n_names,
+                    "expected": _num(expected),
+                    "limit": _num(limit),
+                },
+                reference_value={"multiple": multiple, "formula": "|IC|*σ*sqrt(N)*sqrt(238)"},
+                rule=f"|年化超额| > {multiple} × max(|IC|·σ·√N·√{int(ann)}, {eps})，且 |IC| < {strong_ic}",
+                explanation="组合超额远超当期 IC 可解释量级，疑似收益-信号脱节或泄漏待查。不是已确认数据错误，也不改变交易资格。",
+                source_artifact="portana+pred.pkl+label.pkl",
+            )
+
+
 def screen(
     *,
     pred: Optional[pd.DataFrame],
@@ -1198,11 +1609,28 @@ def screen(
     test_span: Optional[Tuple[str, str]],
     dup_pred: int,
     dup_label: int,
-    industry_path: Path,
+    industry_path: Optional[Path] = None,
+    strategy_context: Optional[Dict[str, Any]] = None,
+    thresholds: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """跑完全部检测，返回可写入报告的摘要和明细表。"""
+    context = strategy_context or resolve_strategy_context(holdings=holdings)
+    thr = thresholds or resolve_thresholds(context)
     register = _Register()
-    unverifiable: List[str] = []
+    unverifiable: List[str] = [
+        "recorder 未分存 train/valid 日度 IC，过拟合量化不可验证。",
+    ]
+    if context.get("topk") is None:
+        unverifiable.append("未读到 TopK，集中度自适应阈值跳过。")
+        register.add(
+            flag_code="STRATEGY_CONTEXT_UNVERIFIED",
+            category="holdings",
+            severity="INFO",
+            field="topk",
+            rule="TopK 来自 config.port_analysis_config.strategy.kwargs.topk，缺失时用 avg_n_hold",
+            explanation="本 Run 没有可用的 TopK，依赖 TopK 的阈值不生效。",
+            source_artifact="config",
+        )
     if pred is None or label is None or "score" not in getattr(pred, "columns", []) or "label" not in getattr(label, "columns", []):
         register.add(
             flag_code="ANOMALY_SCREEN_INCOMPLETE",
@@ -1214,10 +1642,14 @@ def screen(
             source_artifact="pred.pkl+label.pkl",
         )
         if holdings:
-            _holdings_flags(holdings, holdings_daily, positions, portana, industry_path, register)
-        return _package(register, unverifiable, "ANOMALY_SCREEN_INCOMPLETE", pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), {}, {}, {})
+            _holdings_flags(holdings, holdings_daily, positions, portana, industry_path, register, thresholds=thr)
+        packaged = _package(register, unverifiable, "ANOMALY_SCREEN_INCOMPLETE", pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), {}, {}, {})
+        packaged["strategy_context"] = context
+        packaged["thresholds"] = thr
+        packaged["rules_profile"] = thr.get("profile")
+        return packaged
     recon = _reconcile(pred, label)
-    _integrity_flags(pred, label, recon, dup_pred, dup_label, register)
+    _integrity_flags(pred, label, recon, dup_pred, dup_label, register, thresholds=thr)
     print("anomaly: daily distributions", flush=True)
     score_daily = _daily_frame(pred["score"], "pred")
     label_daily = _daily_frame(label["label"], "label")
@@ -1226,30 +1658,8 @@ def screen(
     pred_out, pred_ratio = _cross_section_z(pred["score"], "pred")
     label_out, label_ratio = _cross_section_z(label["label"], "label")
     outliers = pd.concat([pred_out, label_out], ignore_index=True) if not pred_out.empty or not label_out.empty else pred_out
-    if not outliers.empty:
-        n_extreme = int((outliers["robust_z"].abs() >= 6).sum())
-        register.add(
-            flag_code="EXTREME_VALUE",
-            category="value",
-            severity="WARNING" if n_extreme else "INFO",
-            field="score/label",
-            observed_value={"rows_abs_z_ge_4": int(len(outliers)), "rows_abs_z_ge_6": n_extreme},
-            reference_value=4,
-            rule="日内 |RobustZ|>=4 记入 parquet；>=6 视为更极端。3 到 4 只计入日表比例，不逐条进页面。",
-            explanation="极端分数或标签被标记后仍保留。没有把它们从预测文件里删掉。",
-            source_artifact="pred.pkl+label.pkl",
-            examples=_examples_from_outliers(outliers),
-        )
-    else:
-        register.add(
-            flag_code="EXTREME_VALUE",
-            category="value",
-            severity="PASS",
-            field="score/label",
-            rule="日内 |RobustZ|>=4",
-            explanation="没有交易日出现达到阈值的截面极端值。",
-            source_artifact="pred.pkl+label.pkl",
-        )
+    n_days = int(score_daily.shape[0]) if not score_daily.empty else 0
+    extreme_stats = _extreme_governance(outliers, n_days, register)
     daily = score_daily.join(label_daily, how="outer")
     if not coverage.empty:
         daily = daily.join(coverage[["coverage_z", "coverage_method", "coverage_flag"]], how="left")
@@ -1258,9 +1668,11 @@ def screen(
             daily = daily.join(ratio, how="left")
     print("anomaly: ic and periods", flush=True)
     ic_flags = _ic_anomaly(ic_df, register)
-    yearly_flags, monthly_flags = _period_flags(prediction, ranking, register)
+    yearly_flags, monthly_flags = _period_flags(prediction, ranking, register, pred=pred, thresholds=thr)
     split = _split_compare(ic_df, test_span, register)
-    hold_flags = _holdings_flags(holdings, holdings_daily, positions, portana, industry_path, register)
+    print("anomaly: holdings and decoupling", flush=True)
+    hold_flags = _holdings_flags(holdings, holdings_daily, positions, portana, industry_path, register, thresholds=thr)
+    _decoupling_flags(prediction, portana, holdings, register, thresholds=thr, yearly_flags=yearly_flags)
     packaged = _package(
         register,
         unverifiable,
@@ -1274,6 +1686,12 @@ def screen(
     )
     packaged["reconciliation"] = recon
     packaged["holdings_daily_flags"] = hold_flags
+    packaged["strategy_context"] = context
+    packaged["thresholds"] = thr
+    packaged["rules_profile"] = thr.get("profile")
+    packaged["extreme_stats"] = extreme_stats
+    if extreme_stats.get("persistent_instruments"):
+        packaged["by_instrument"] = extreme_stats["persistent_instruments"]
     return packaged
 
 
@@ -1348,6 +1766,8 @@ def _summary_md(page: Dict[str, Any]) -> str:
         "- Paper=NO，Live=NO。未重训，未重新预测，未修改原始文件。",
         f"- {page.get('note')}",
         f"- 非通过标记：{page.get('n_flags')}",
+        f"- 规则摘要：{page.get('rules_profile')}",
+        f"- 规则 sha256：{page.get('rules_sha256')}",
         "",
         "## 分类计数",
         "",
@@ -1358,6 +1778,18 @@ def _summary_md(page: Dict[str, Any]) -> str:
         block = (page.get("counts") or {}).get(key) or {}
         lines.append(
             f"| {title} | {block.get('ERROR', 0)} | {block.get('WARNING', 0)} | {block.get('INFO', 0)} | {block.get('PASS', 0)} |"
+        )
+    extreme = page.get("extreme_stats") or {}
+    if extreme:
+        lines.extend(
+            [
+                "",
+                "## 截面极端值频率",
+                "",
+                f"- 触发日数：{extreme.get('extreme_days')}",
+                f"- 触发行数：{extreme.get('extreme_rows')}",
+                f"- 日均触发：{extreme.get('warn_per_day')}",
+            ]
         )
     recon = page.get("reconciliation") or {}
     if recon:
@@ -1450,16 +1882,22 @@ def write_anomaly(
     if not isinstance(holdings, pd.DataFrame):
         holdings = pd.DataFrame()
     holdings.to_csv(anomaly_dir / "holdings_anomaly.csv", index=False)
-    (anomaly_dir / "anomaly_rules.json").write_text(json.dumps(RULES, ensure_ascii=False, indent=2), encoding="utf-8")
+    # 写入本 Run 解析后的阈值，并对其内容取 hash，便于历史报告对比
+    rules_payload = page.get("thresholds") or RULES
+    rules_text = json.dumps(rules_payload, ensure_ascii=False, indent=2, sort_keys=True)
+    rules_sha = hashlib.sha256(rules_text.encode("utf-8")).hexdigest()
+    page["rules_sha256"] = rules_sha
+    (anomaly_dir / "anomaly_rules.json").write_text(rules_text, encoding="utf-8")
     (anomaly_dir / "anomaly_summary.md").write_text(_summary_md(page), encoding="utf-8")
     manifest = {
         "status": page.get("status"),
         "source_unchanged": unchanged,
         "source_sha256_before": source_before,
         "source_sha256_after": source_after,
+        "rules_sha256": rules_sha,
         "paper": False,
         "live": False,
-        "note": "检测不修改这些源文件。sha256 前后一致才算未改。",
+        "note": "检测不修改这些源文件。源文件与规则 sha256 前后一致才可对比历史 anomaly 报告。",
     }
     (anomaly_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     # 页面不需要内部表

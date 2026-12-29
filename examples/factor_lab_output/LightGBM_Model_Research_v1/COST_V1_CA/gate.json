@@ -1,0 +1,137 @@
+{
+  "package": "COST_V1_CA",
+  "version_tag": "COST_V1_CA",
+  "cost_v1_ca_verdict": "BLOCKED",
+  "checks": [
+    {
+      "id": "pit_ca_calendar_available",
+      "status": "FAIL",
+      "detail": "cn_data/features 仅有 dividend_yield / factor 等代理字段，缺少登记日/除权日/每股派息/送转比例事件表；不得用 factor 或 dividend_yield 静默伪造 CA 日历"
+    },
+    {
+      "id": "synthetic_cash_dividend_entitlement",
+      "status": "PASS",
+      "detail": {
+        "name": "cash_dividend_entitlement",
+        "pass": true,
+        "sold_after_record_cash_in": 500.0,
+        "bought_after_record_cash_in": 0.0,
+        "expected": {
+          "A": 500.0,
+          "B": 0.0
+        }
+      }
+    },
+    {
+      "id": "synthetic_ex_div_continuity",
+      "status": "PASS",
+      "detail": {
+        "continuity_gap_with_ca": 0.0,
+        "phantom_loss_without_ca": 500.0
+      }
+    },
+    {
+      "id": "synthetic_bonus_split_share_adjust",
+      "status": "PASS",
+      "detail": {
+        "bonus": {
+          "name": "bonus_share_adjust",
+          "pass": true,
+          "shares_after": 2000,
+          "equity_pre": 20000.0,
+          "equity_ex": 20000.0,
+          "ca_fees": 0.0,
+          "continuity_gap": 0.0
+        },
+        "split": {
+          "name": "split_adjust",
+          "pass": true,
+          "shares_after": 1000,
+          "equity_pre": 20100.0,
+          "equity_ex": 20100.0,
+          "continuity_gap": 0.0
+        }
+      }
+    },
+    {
+      "id": "costs_not_duplicated",
+      "status": "PASS",
+      "detail": {
+        "name": "costs_not_duplicated",
+        "pass": true,
+        "ca_fees": 0.0,
+        "trade_cost_ca_ledger": 9.9,
+        "trade_cost_cost_v1_only": 9.9,
+        "ca_cash_in": 200.0
+      }
+    },
+    {
+      "id": "cash_equity_continuity",
+      "status": "PASS",
+      "detail": {
+        "name": "cash_equity_continuity",
+        "pass": true,
+        "cash_before": 1000.0,
+        "cash_after": 1200.0,
+        "cash_delta": 200.0,
+        "equity_before": 4000.0,
+        "equity_after": 4000.0,
+        "equity_gap": 0.0
+      }
+    },
+    {
+      "id": "separate_trade_and_ca_ledgers",
+      "status": "PASS",
+      "detail": {
+        "name": "separate_ledgers",
+        "pass": true,
+        "n_trade_rows": 1,
+        "n_ca_share_rows": 1,
+        "n_ca_cash_rows": 0
+      }
+    },
+    {
+      "id": "real_sample_ca",
+      "status": "BLOCKED",
+      "detail": "cn_data/features 仅有 dividend_yield / factor 等代理字段，缺少登记日/除权日/每股派息/送转比例事件表；不得用 factor 或 dividend_yield 静默伪造 CA 日历"
+    },
+    {
+      "id": "forward_untouched",
+      "status": "PASS",
+      "detail": {
+        "n_files": 90,
+        "changed": false
+      }
+    },
+    {
+      "id": "frozen_cost_v1_untouched_by_design",
+      "status": "PASS",
+      "detail": "旁路模块 portfolio_share_ledger_cost_v1_ca.py；未修改 portfolio_share_ledger.py"
+    },
+    {
+      "id": "paper_live_off",
+      "status": "PASS",
+      "detail": {
+        "paper": false,
+        "live": false
+      }
+    }
+  ],
+  "forward_untouched": true,
+  "paper": false,
+  "live": false,
+  "pit_corporate_action_data_available": false,
+  "synthetic_all_pass": true,
+  "module_path": "/Users/900game/Desktop/ai/alphalens/alphalens/examples/portfolio_share_ledger_cost_v1_ca.py",
+  "cost_v1_ssot_path": "/Users/900game/Desktop/ai/alphalens/alphalens/examples/portfolio_share_ledger.py",
+  "output_dir": "/Users/900game/Desktop/ai/qlib/examples/factor_lab_output/LightGBM_Model_Research_v1/COST_V1_CA",
+  "blockers": [
+    "本地 cn_data 无 PIT 公司行为事件日历（登记日/除权日/每股派息/送转比例）",
+    "仅有 dividend_yield / $factor，禁止静默伪造 CA"
+  ],
+  "open_questions": [
+    "现金分红税率口径（税前 vs 个人/机构税后）待冻结",
+    "派息日与除权日分离时，盯市连续性报告窗口如何对齐 H00300",
+    "送转后非整手持仓与后续 COST_V1 整手卖出的零股处理规则待冻结"
+  ]
+}

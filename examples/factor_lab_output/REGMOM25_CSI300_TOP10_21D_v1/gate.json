@@ -1,0 +1,20 @@
+{
+  "gate": "REGMOM25_CSI300_TOP10_21D_v1",
+  "alpha_status": "FAIL",
+  "trading_status": "FAIL",
+  "pit_gate": "PASS",
+  "persistence_gate": "FAIL",
+  "incremental_gate": "UNVERIFIED",
+  "trading_gate": "FAIL",
+  "capital_gate": "PASS",
+  "verdict": "NOT_UPGRADEABLE_ALPHA_FAIL",
+  "data_status": "PASS",
+  "paper": false,
+  "live": false,
+  "forward_unchanged": true,
+  "original_packages_unchanged": true,
+  "blockers": [],
+  "upgradeable": false,
+  "checked_at": "2026-12-27T00:20:45",
+  "note": "Alpha FAIL 时交易数字仍落盘，但不得晋升。incremental_gate 无冻结阈值故 UNVERIFIED。"
+}

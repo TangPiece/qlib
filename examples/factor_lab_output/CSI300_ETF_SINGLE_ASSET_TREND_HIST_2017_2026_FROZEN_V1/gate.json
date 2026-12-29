@@ -1,0 +1,13 @@
+{
+  "gate": "CSI300_ETF_SINGLE_ASSET_TREND_HIST_2017_2026_FROZEN_V1",
+  "status": "FAIL",
+  "d0": "FAIL",
+  "paper": false,
+  "live": false,
+  "forward_unchanged": true,
+  "strategy_run": false,
+  "reasons": [
+    "510300 末日 2026-12-11 早于冻结窗末日 2026-12-15",
+    "窗口内缺 2 个交易日"
+  ]
+}

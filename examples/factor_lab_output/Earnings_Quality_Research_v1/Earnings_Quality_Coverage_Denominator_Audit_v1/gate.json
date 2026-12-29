@@ -1,0 +1,108 @@
+{
+  "package": "Earnings_Quality_Coverage_Denominator_Audit_v1",
+  "parent": "Earnings_Quality_Research_v1",
+  "status": "DIAGNOSIS_COMPLETE",
+  "stage": "COVERAGE_DENOMINATOR_AUDIT",
+  "generated_at_utc": "2026-12-08T17:07:00.051694+00:00",
+  "paper": "NO",
+  "live": "NO",
+  "authorizations": {
+    "data_quality_diagnosis_authorized": true,
+    "factor_recompute_authorized": false,
+    "ic_authorized": false,
+    "training_authorized": false,
+    "backtest_authorized": false,
+    "parameter_search_authorized": false,
+    "paper_authorized": false,
+    "live_authorized": false
+  },
+  "classifications": {
+    "A_coverage_denominator": "COVERAGE_DENOMINATOR_VALID",
+    "B_pit_data_gap": "PIT_DATA_GAP_CONFIRMED",
+    "C_source_mapping": "SOURCE_MAPPING_ISSUE_FOUND",
+    "D_factor_implementation": "FACTOR_IMPLEMENTATION_ISSUE_NOT_FOUND",
+    "E_persistence_window": "PERSISTENCE_WINDOW_VALID"
+  },
+  "checks": {
+    "spec_unchanged_frozen": "PASS",
+    "materialization_not_overwritten": "PASS",
+    "no_factor_recompute": "PASS",
+    "no_threshold_relaxation": "PASS",
+    "no_ic_training_backtest": "PASS",
+    "forward_unchanged": "PASS",
+    "persistence_min_pairs_not_relaxed": "PASS"
+  },
+  "key_numbers": {
+    "coverage_window": "2007-01-01..2025-12-31",
+    "coverage_n_trading_days": 4618,
+    "member_n_min": 298,
+    "member_n_max": 300,
+    "days_member_n_ne_300": 3,
+    "denom_rebuild_mismatch_days": 0,
+    "csi300_instruments_earliest_start": "2005-04-08",
+    "pre_official_intervals": 0,
+    "crisis_2010_05_05_accruals_coverage": 0.07666666666666666,
+    "crisis_2010_05_05_ttm_gap_n": 263,
+    "obs_ttm_gap_rows_accruals": 40578,
+    "persistence_share_lt_8": 0.2930931296470994,
+    "persistence_history_gap_n": 6176,
+    "persistence_insufficient_history_n": 61177,
+    "materialization_core_hash_match": true,
+    "announce_lag_2009fy_gap_median": 450.0,
+    "announce_lag_2009fy_ok_median": 93.0,
+    "gap_share_2010q1_without_2009q234": 1.0,
+    "full_sample_coverage_means_from_mat_gate": {
+      "eq_accruals_ratio": 0.8477305854050341,
+      "eq_ocf_to_net_profit": 0.8090600635776938,
+      "eq_net_profit_yoy": 0.8344627917409069,
+      "eq_earnings_persistence": 0.8480069090602573
+    }
+  },
+  "denominator_verdict_bits": {
+    "strict_daily_csi300_pit_rebuild_match": true,
+    "no_non_trading_days_in_coverage": true,
+    "all_trading_days_present_in_window": true,
+    "denominators_equal_across_factors": true,
+    "no_pre_official_csi300_in_coverage_window": true,
+    "no_intervals_starting_before_official": true,
+    "no_member_n_gt_300_in_hist": true,
+    "coverage_window_excludes_2005_2006_by_config": true
+  },
+  "ttm_pit_summary": {
+    "PIT_DATA_GAP_CONFIRMED": true,
+    "SOURCE_MAPPING_ISSUE_FOUND": true,
+    "FACTOR_IMPLEMENTATION_ISSUE_FOUND": false,
+    "implementation_issue_flags": [
+      "INFO_OBS_HAS_1900_PLACEHOLDER_ROWS_FILTERED_IN_ASOF",
+      "NOTE_SYSTEMIC_TTM_GAP_2010_MAY",
+      "ANNOUNCE_AVAILABLE_TIME_SYSTEMATIC_LAG"
+    ],
+    "unit_cny_yuan_plausible": true
+  },
+  "persistence_summary": {
+    "PERSISTENCE_WINDOW_VALID": true,
+    "share_lt_8": 0.2930931296470994,
+    "history_gap_n": 6176,
+    "insufficient_history_n": 61177,
+    "illegal_ok_with_lt8_pairs": 0
+  },
+  "materialization_hash_check": {
+    "sha256sums_present": true,
+    "checked_files": 41,
+    "core_mismatch_n": 0,
+    "core_mismatches": [],
+    "non_core_mismatches": [
+      {
+        "file": "WORKER_RETURN.json",
+        "expected": "d4a2d5c10caad40794913d2d4fb44eac4497314812a8176ec39d430fec6ac674",
+        "got": "dc8b206d272ee17916b66130867451df3c2f4a648673286f6363a6224356632a"
+      }
+    ],
+    "mismatch_n": 0,
+    "mismatches": [],
+    "match": true,
+    "audit_did_not_write_materialization": true
+  },
+  "upstream_materialization_status": "FAIL",
+  "note": "诊断包；不改判 Materialization FAIL；不降低覆盖率门槛；不授权下一阶段 Alpha/IC。"
+}

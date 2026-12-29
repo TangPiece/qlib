@@ -1,0 +1,40 @@
+{
+  "package": "Zhipu_VWPD_CSI800_v1",
+  "status": "FAIL",
+  "failed_at": "unit_calibration",
+  "paper": false,
+  "live": false,
+  "forward_modified": false,
+  "universe": "csi800_pit",
+  "benchmark": "csi800_sh000906",
+  "train_signal_start": "2007-01-31",
+  "members_on_first_signal": 800,
+  "vwap_unit_k": null,
+  "vwap_unit_median": 0.01952016366854387,
+  "vwap_unit_n": 781,
+  "unit_calibration_error": "单位校准失败：median={(amount/volume)/close_raw}=0.0195202，不在 [0.8,1.25] 或 [80,125]（n=781）",
+  "factor_coverage": 0,
+  "gate1": {
+    "pass": false,
+    "skipped": true,
+    "reason": "unit_calibration_failed"
+  },
+  "gate2": {
+    "pass": false,
+    "skipped": true,
+    "reason": "unit_calibration_failed"
+  },
+  "gate3": {
+    "status": "FAIL",
+    "ann_excess": null,
+    "skipped": true,
+    "reason": "unit_calibration_failed"
+  },
+  "books": {},
+  "n_signals": {
+    "train": 0,
+    "valid": 0,
+    "oos": 0
+  },
+  "execution_note": "单位校准未通过冻结区间，未计算信号、未回测。禁止自创 k。"
+}

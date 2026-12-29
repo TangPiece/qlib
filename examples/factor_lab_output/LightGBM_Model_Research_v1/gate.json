@@ -1,0 +1,187 @@
+{
+  "package": "LightGBM_Model_Research_v1",
+  "phase": "FINAL",
+  "generated_at": "2026-12-08T17:24:29",
+  "interface_gate": "PASS",
+  "dividend_benchmark_gate": "PASS",
+  "corporate_action_audit_gate": "CONDITIONAL",
+  "comparison_window_gate": "PASS",
+  "forward_untouched": true,
+  "paper": false,
+  "live": false,
+  "p0_verdict": "PASS",
+  "fail_root_causes": [],
+  "open_questions": [
+    "本包 OOS 年度稳定性失败已归档；若重启需新冻结规格与明确重训授权",
+    "COST_V1_CA 仍 BLOCKED",
+    "P2/P3 未授权"
+  ],
+  "key_numbers": {
+    "h00300_official_date_min": "2004-12-31",
+    "h00300_official_date_max": "2026-12-04",
+    "h00300_close_missing_on_calendar": 0,
+    "h00300_open_finite_on_calendar": 345,
+    "h00300_n_abnormal_jumps": 0,
+    "y21_old_mean": 0.0009364980347247947,
+    "y21_new_mean": -0.0010853659072296664,
+    "y21_delta_mean": -0.002021863941954461,
+    "y21_old_new_corr": 0.9890655258415992,
+    "annual_tr_minus_price": {
+      "2017": {
+        "SH000300_close_span_ret": 0.20603609085083008,
+        "H00300_close_span_ret": 0.2305622100830078,
+        "H00300_minus_SH000300": 0.024526119232177734
+      },
+      "2018": {
+        "SH000300_close_span_ret": -0.26343148946762085,
+        "H00300_close_span_ret": -0.24693840742111206,
+        "H00300_minus_SH000300": 0.01649308204650879
+      },
+      "2019": {
+        "SH000300_close_span_ret": 0.37953364849090576,
+        "H00300_close_span_ret": 0.4111379384994507,
+        "H00300_minus_SH000300": 0.03160429000854492
+      },
+      "2020": {
+        "SH000300_close_span_ret": 0.25505518913269043,
+        "H00300_close_span_ret": 0.2815079689025879,
+        "H00300_minus_SH000300": 0.02645277976989746
+      },
+      "2021": {
+        "SH000300_close_span_ret": -0.06214261054992676,
+        "H00300_close_span_ret": -0.04550313949584961,
+        "H00300_minus_SH000300": 0.01663947105407715
+      },
+      "2022": {
+        "SH000300_close_span_ret": -0.21272647380828857,
+        "H00300_close_span_ret": -0.19468194246292114,
+        "H00300_minus_SH000300": 0.01804453134536743
+      },
+      "2023": {
+        "SH000300_close_span_ret": -0.11749011278152466,
+        "H00300_close_span_ret": -0.09515488147735596,
+        "H00300_minus_SH000300": 0.0223352313041687
+      },
+      "2024": {
+        "SH000300_close_span_ret": 0.16199147701263428,
+        "H00300_close_span_ret": 0.19802463054656982,
+        "H00300_minus_SH000300": 0.03603315353393555
+      },
+      "2025": {
+        "SH000300_close_span_ret": 0.2118992805480957,
+        "H00300_close_span_ret": 0.246101975440979,
+        "H00300_minus_SH000300": 0.0342026948928833
+      },
+      "2026": {
+        "SH000300_close_span_ret": -0.15091097354888916,
+        "H00300_close_span_ret": -0.13236981630325317,
+        "H00300_minus_SH000300": 0.018541157245635986
+      }
+    },
+    "cost_v1_includes_cash_dividend": false
+  },
+  "benchmark_formal": "H00300",
+  "benchmark_diagnostic": "SH000300",
+  "no_training": true,
+  "no_prediction": true,
+  "no_param_search": true,
+  "no_backtest": true,
+  "sh000300_overwritten": false,
+  "third_party_data_used": false,
+  "artifacts_written": true,
+  "runtime_sec": 135.21283411979675,
+  "p1a_verdict": "PASS",
+  "p1b_verdict": "PASS",
+  "p1_verdict": "PASS",
+  "best_iteration": 1,
+  "holdout_ic_mean": 0.05320172361434573,
+  "holdout_rank_ic_mean": 0.049896257563880685,
+  "extreme_audit_conclusion": "valid_extreme",
+  "alstm_pred_untouched": true,
+  "trading_qualification": "BLOCKED",
+  "p1b_summary": {
+    "annual": [
+      {
+        "model": "LGBM_2023",
+        "train_start": "2017-01-03",
+        "train_end_purged": "2022-11-30",
+        "maturity_cutoff": "2022-12-30",
+        "train_samples": 421817,
+        "num_boost_round": 1,
+        "early_stopping": false,
+        "predict_start": "2023-01-03",
+        "predict_end": "2023-12-29",
+        "n_pred_rows": 72600,
+        "n_pred_finite": 72600,
+        "n_pred_missing": 0,
+        "model_path": "/Users/900game/Desktop/ai/qlib/examples/factor_lab_output/LightGBM_Model_Research_v1/models/LGBM_2023/model.txt",
+        "pred_path": "/Users/900game/Desktop/ai/qlib/examples/factor_lab_output/LightGBM_Model_Research_v1/predictions/pred_2023.parquet",
+        "elapsed_sec": 3.1633269786834717
+      },
+      {
+        "model": "LGBM_2024",
+        "train_start": "2017-01-03",
+        "train_end_purged": "2023-11-29",
+        "maturity_cutoff": "2023-12-29",
+        "train_samples": 494399,
+        "num_boost_round": 1,
+        "early_stopping": false,
+        "predict_start": "2024-01-02",
+        "predict_end": "2024-12-31",
+        "n_pred_rows": 72600,
+        "n_pred_finite": 72600,
+        "n_pred_missing": 0,
+        "model_path": "/Users/900game/Desktop/ai/qlib/examples/factor_lab_output/LightGBM_Model_Research_v1/models/LGBM_2024/model.txt",
+        "pred_path": "/Users/900game/Desktop/ai/qlib/examples/factor_lab_output/LightGBM_Model_Research_v1/predictions/pred_2024.parquet",
+        "elapsed_sec": 3.4974162578582764
+      },
+      {
+        "model": "LGBM_2025",
+        "train_start": "2017-01-03",
+        "train_end_purged": "2024-11-29",
+        "maturity_cutoff": "2024-12-31",
+        "train_samples": 566841,
+        "num_boost_round": 1,
+        "early_stopping": false,
+        "predict_start": "2025-01-02",
+        "predict_end": "2025-12-31",
+        "n_pred_rows": 72900,
+        "n_pred_finite": 72900,
+        "n_pred_missing": 0,
+        "model_path": "/Users/900game/Desktop/ai/qlib/examples/factor_lab_output/LightGBM_Model_Research_v1/models/LGBM_2025/model.txt",
+        "pred_path": "/Users/900game/Desktop/ai/qlib/examples/factor_lab_output/LightGBM_Model_Research_v1/predictions/pred_2025.parquet",
+        "elapsed_sec": 3.9210989475250244
+      },
+      {
+        "model": "LGBM_2026",
+        "train_start": "2017-01-03",
+        "train_end_purged": "2025-12-01",
+        "maturity_cutoff": "2025-12-31",
+        "train_samples": 639398,
+        "num_boost_round": 1,
+        "early_stopping": false,
+        "predict_start": "2026-01-05",
+        "predict_end": "2026-12-02",
+        "n_pred_rows": 66300,
+        "n_pred_finite": 66300,
+        "n_pred_missing": 0,
+        "model_path": "/Users/900game/Desktop/ai/qlib/examples/factor_lab_output/LightGBM_Model_Research_v1/models/LGBM_2026/model.txt",
+        "pred_path": "/Users/900game/Desktop/ai/qlib/examples/factor_lab_output/LightGBM_Model_Research_v1/predictions/pred_2026.parquet",
+        "elapsed_sec": 4.0331621170043945
+      }
+    ],
+    "n_oos_merged": 284400,
+    "oos_path": "/Users/900game/Desktop/ai/qlib/examples/factor_lab_output/LightGBM_Model_Research_v1/predictions/prediction_oos.parquet"
+  },
+  "p0_verdict_ref": "PASS",
+  "final_verdict": "FAILED_OOS_YEAR_STABILITY",
+  "model_quality": "NOT_ACCEPTED",
+  "p1_protocol": "PASS",
+  "p1_verdict_ref": "PASS",
+  "directed_audit": "PASS",
+  "oos_qualification": "FAIL",
+  "p2_p3_authorized": false,
+  "cost_v1_ca": "BLOCKED",
+  "root_cause": "OOS_YEAR_STABILITY FAIL：2023–2025 仅 2024 年 H21 IC 与 RankIC 双正；2023 双负、2025 RankIC 为负；ex-2026 合并微正构成合并掩盖。Directed Audit PASS 仅证实 best_iteration=1 为 Valid 过拟合早停的程序正确冻结，不构成模型质量验收。P2/P3 未授权。",
+  "final_verdict_ref": "FINAL_VERDICT.json"
+}

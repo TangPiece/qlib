@@ -1,0 +1,35 @@
+{
+  "package": "DEEPSEEK_FIXED10_ETF_CASH_2017_2026_01",
+  "status": "PASS",
+  "c0_pass": true,
+  "execution_issues": [],
+  "paper": "NO",
+  "live": "NO",
+  "forward_untouched": true,
+  "summary": {
+    "start_date": "2017-01-03",
+    "end_date": "2026-12-11",
+    "initial_cash": 1000000.0,
+    "final_nav": 1475206.7148004423,
+    "total_return": 0.4752067148004424,
+    "annualized_return": 0.04143947380298196,
+    "annual_vol": 0.17335985680502186,
+    "max_drawdown": -0.4385535389000985,
+    "sharpe": 0.32151520500430114,
+    "calmar": 0.09449125392286888,
+    "turnover": 78.68531901302894,
+    "n_trades": 385,
+    "n_rebalance": 119,
+    "avg_holdings": 2.497100248550124,
+    "cash_ratio_avg": 0.16924945827543444,
+    "benchmark_total_return": 0.1937389234530551
+  },
+  "audit": {
+    "issues": [],
+    "max_weight": 0.4043702078856891,
+    "nav_recon_maxabs": 0.0,
+    "min_cash": 1.5225642640143633,
+    "n_signal_dates": 119,
+    "n_selected_zero": 3
+  }
+}

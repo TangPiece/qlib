@@ -1,0 +1,21 @@
+{
+  "gate": "REGIME_INDEX_MOM_VOLFILTER_VWAPMOM_EPDELTA_63D__MA50_200_CLOSE",
+  "status": "PASS",
+  "paper": false,
+  "live": false,
+  "forward_unchanged": true,
+  "windows": [
+    "W_2023_2026",
+    "W_2007_2016",
+    "W_2006_2026"
+  ],
+  "dma_params": {
+    "short_window": 50,
+    "long_window": 200,
+    "ma_type": "SMA",
+    "price": "sh000300_close",
+    "rule": "ma50_gt_ma200_and_close_gt_ma200_to_B_else_A",
+    "fallback": "A"
+  },
+  "checked_at": "2026-12-24T21:21:13"
+}

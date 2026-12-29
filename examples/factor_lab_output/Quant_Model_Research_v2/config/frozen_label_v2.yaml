@@ -1,0 +1,47 @@
+# Quant_Model_Research_v2 冻结标签（P0）
+package: Quant_Model_Research_v2
+phase: P0
+paper: false
+live: false
+no_training: true
+data_range_requested:
+- '2017-01-01'
+- '2026-12-31'
+data_range_actual:
+- '2017-01-03'
+- '2026-12-04'
+universe: CSI300 PIT
+features: Alpha158（仅可用性审计）
+signal: T Close
+entry: T+1 Open
+labels:
+  H5:
+    expr: Ref($open, -6)/Ref($open, -1) - 1
+    definition: Open[t+6]/Open[t+1]-1
+    benchmark_mixed: false
+    h00300_mixed: false
+  H10:
+    expr: Ref($open, -11)/Ref($open, -1) - 1
+    definition: Open[t+11]/Open[t+1]-1
+    benchmark_mixed: false
+    h00300_mixed: false
+  H20:
+    expr: Ref($open, -21)/Ref($open, -1) - 1
+    definition: Open[t+21]/Open[t+1]-1
+    benchmark_mixed: false
+    h00300_mixed: false
+price_basis: 个股复权 Open；价格复权收益 ≠ 完整现金分红再投资总收益
+ca_status: BLOCKED
+purge_rule: 退出日=calendar[pos(signal)+1+H]；退出日>cutoff → purge
+forbidden:
+- 训练
+- 预测
+- 回测
+- 搜参
+- P1-P4
+- 改 Forward
+- 改 ALSTM
+- 覆盖 v1
+- 用已观察 2023-2026 结果重选参数/标签
+- 伪造 CA 日历
+- Winsorize/删极值

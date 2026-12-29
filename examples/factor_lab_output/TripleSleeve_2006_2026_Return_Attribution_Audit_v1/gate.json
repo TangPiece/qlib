@@ -1,0 +1,26 @@
+{
+  "package": "TripleSleeve_2006_2026_Return_Attribution_Audit_v1",
+  "parent_package": "TripleSleeve_WH_ETF_SC_2006_2026_DIAGNOSTIC_v1",
+  "verdict": "AUDIT_COMPLETE",
+  "diagnostic_only": true,
+  "pit_399101": "FAIL",
+  "official_hist_verdict": "FAIL",
+  "rerun_backtest": false,
+  "parent_package_untouched": true,
+  "forward_untouched": true,
+  "identity_ok": true,
+  "artifacts_ok": true,
+  "paper": "NO",
+  "live": "NO",
+  "actual_start": "2006-01-04",
+  "actual_end": "2026-11-12",
+  "smallcap_100k_top10_share_of_sleeve_pnl": 1.2058869464981157,
+  "smallcap_100k_top10_share_of_positive": 0.8564743540787566,
+  "combo_100k_top10_share_of_combo_pnl": 1.1971379604112782,
+  "smallcap_100k_invested_max_abs": 1.4901161193847656e-08,
+  "notes": [
+    "只读归因，不重跑回测",
+    "非正式诊断，不得升级正式 HIST",
+    "月度 399101 不是日频 PIT"
+  ]
+}

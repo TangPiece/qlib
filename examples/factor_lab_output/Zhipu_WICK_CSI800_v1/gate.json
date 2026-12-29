@@ -1,0 +1,48 @@
+{
+  "package": "Zhipu_WICK_CSI800_v1",
+  "status": "FAIL",
+  "failed_at": "gate1",
+  "paper": false,
+  "live": false,
+  "forward_modified": false,
+  "universe": "csi800_pit",
+  "benchmark": "csi800_sh000906",
+  "train_signal_start": "2007-01-31",
+  "members_on_first_signal": 800,
+  "factor_cross_std": 0.27486840210854296,
+  "gate1": {
+    "rank_ic": null,
+    "rank_ic_pass": false,
+    "icir": null,
+    "icir_pass": false,
+    "top_bottom_spread": null,
+    "top_bottom_pass": false,
+    "max_single_ic": -0.005535876975645369,
+    "single_ic_pass": false,
+    "valid_months": 116,
+    "valid_months_pass": true,
+    "weight_rule_pass": false,
+    "ic_a": -0.005535876975645369,
+    "ic_b": -0.014746989312356329,
+    "w_raw": null,
+    "w_a": null,
+    "w_b": null,
+    "train_month_ends": 120,
+    "pass": false
+  },
+  "gate2": {
+    "pass": false
+  },
+  "gate3": {
+    "status": "FAIL",
+    "ann_excess": null
+  },
+  "books": {},
+  "n_signals": {
+    "train": 120,
+    "valid": 60,
+    "oos": 60
+  },
+  "reg_ok_signals": 236,
+  "execution_note": "月频开盘换仓，权重随复权价漂移。信号是 [T-19,T] 内上影线占比取负与下影线占比，有效日不足12则缺失。分别中性化后按训练段 rank IC 配权。符号不翻转。两个训练 IC 都不为正则不建组合。"
+}

@@ -508,3 +508,13 @@ tr.is-favorited td {
 @media (max-width: 480px) {
   .status-grid { grid-template-columns: 1fr; }
 }
+
+/* 策略数据卡片与市场观察入口 */
+.header-actions { align-items: center; flex-wrap: nowrap; }
+.strategy-data-card .table-wrap { margin-top: 0.6rem; }
+.strategy-data-card td.sd-note { white-space: normal; color: var(--muted); }
+.strategy-data-card td.sd-range { font-family: var(--mono); font-size: 0.8rem; }
+.strategy-data-card .sd-error,
+.market-watch-error { color: var(--danger); white-space: normal; }
+.strategy-data-card td .btn { padding: 0.2rem 0.7rem; }
+.strategy-data-card .sd-readonly { color: var(--muted); }

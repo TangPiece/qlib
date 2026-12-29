@@ -1,0 +1,118 @@
+qlib_init:
+  provider_uri: ~/.qlib/qlib_data/cn_data
+  region: cn
+  exp_manager:
+    class: MLflowExpManager
+    module_path: qlib.workflow.expm
+    kwargs:
+      uri: file:/Users/900game/Desktop/ai/qlib/examples/factor_lab_output/Rolling21D_VolPrice_Spec_v1/mlruns
+      default_exp_name: Rolling21D_VolPrice_v1
+task:
+  model:
+    class: LGBModelAudited
+    module_path: /Users/900game/Desktop/ai/qlib/examples/factor_lab_output/Rolling21D_VolPrice_Spec_v1/research_models.py
+    kwargs:
+      loss: mse
+      colsample_bytree: 0.8879
+      learning_rate: 0.2
+      subsample: 0.8789
+      lambda_l1: 205.6999
+      lambda_l2: 580.9768
+      max_depth: 8
+      num_leaves: 210
+      num_threads: 1
+      deterministic: true
+      force_row_wise: true
+      early_stopping_rounds: 50
+      num_boost_round: 1000
+      seed: 3
+      data_random_seed: 3
+      feature_fraction_seed: 3
+      bagging_seed: 3
+      drop_seed: 3
+      extra_seed: 3
+      objective_seed: 3
+  dataset:
+    class: DatasetH
+    kwargs:
+      handler:
+        class: DataHandlerLP
+        kwargs:
+          data_loader:
+            class: QlibDataLoader
+            kwargs:
+              config:
+                feature:
+                - - Mean($amount, 21)
+                  - Std($amount, 21)
+                  - Max($amount, 21)
+                  - Mean($amount, 5) / Mean($amount, 21)
+                  - Mean($volume, 5) / Mean($volume, 21)
+                  - Slope(Log($amount), 21)
+                  - Slope(Log($volume), 21)
+                  - $close / Ref($close, 20) - 1
+                  - Std($close / Ref($close, 1) - 1, 20)
+                  - $close / (Sum($vwap * $volume, 21) / Sum($volume, 21)) - 1
+                  - Corr($amount, $close / Ref($close, 1) - 1, 20)
+                - - AMT_MEAN21
+                  - AMT_STD21
+                  - AMT_MAX21
+                  - AMT_RATIO_5_21
+                  - VOL_RATIO_5_21
+                  - AMT_TREND21
+                  - VOL_TREND21
+                  - RET21
+                  - VOLATILITY21
+                  - VWAP_DEV21
+                  - AMT_RET_CORR21
+                label:
+                - - Ref($close, -21) / Ref($open, -1) - 1
+                - - LABEL0
+            module_path: qlib.data.dataset.loader
+          end_time: '2026-12-18'
+          infer_processors:
+          - class: RobustZScoreNorm
+            kwargs:
+              clip_outlier: true
+              fields_group: feature
+              fit_end_time: '2021-12-02'
+              fit_start_time: '2017-01-03'
+          instruments:
+            filter_pipe:
+            - filter_end_time: null
+              filter_start_time: null
+              filter_type: ExpressionDFilter
+              keep: false
+              rule_expression: (Count($open, 21) + Count($high, 21) + Count($low,
+                21) + Count($close, 21) + Count($volume, 21) + Count($amount, 21)
+                + Count($vwap, 21)) >= 147
+            market: csi300
+          learn_processors:
+          - class: DropnaLabel
+          - class: CSRankNorm
+            kwargs:
+              fields_group: label
+          start_time: '2017-01-03'
+        module_path: qlib.data.dataset.handler
+      segments:
+        test:
+        - '2023-01-03'
+        - '2026-11-19'
+        train:
+        - '2017-01-03'
+        - '2021-12-02'
+        valid:
+        - '2022-01-04'
+        - '2022-12-01'
+    module_path: qlib.data.dataset
+  record:
+  - class: SignalRecord
+    module_path: qlib.workflow.record_temp
+    kwargs:
+      model: <MODEL>
+      dataset: <DATASET>
+  - class: SigAnaRecord
+    module_path: qlib.workflow.record_temp
+    kwargs:
+      ana_long_short: false
+      ann_scaler: 252

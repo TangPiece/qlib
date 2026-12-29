@@ -12,7 +12,11 @@
       <h1>模型训练控制台</h1>
       <p class="sub">本地静态页 · 共用 benchmarks 脚本</p>
     </div>
-    <button type="button" id="btnRefresh" class="btn ghost">刷新状态</button>
+    <div class="row header-actions">
+      <!-- 市场观察入口：独立 MarketWatch 进程，不受任务队列影响 -->
+      <button type="button" id="btnMarketWatch" class="btn ghost" data-market-watch>市场观察</button>
+      <button type="button" id="btnRefresh" class="btn ghost">刷新状态</button>
+    </div>
   </header>
 
   <main class="layout">
@@ -27,8 +31,32 @@
       <p class="hint meta-line" id="stMeta"></p>
     </section>
 
+    <!-- 策略数据：各数据集日期范围与手动增量更新 -->
+    <section class="card wide strategy-data-card" id="strategyDataCard">
+      <div class="row between">
+        <h2>策略数据</h2>
+        <button type="button" id="btnStrategyDataAll" class="btn primary" data-strategy-update disabled>一键更新行情</button>
+      </div>
+      <p class="hint" id="strategyDataHint">一键更新依次执行 Qlib 行情、A 股、ETF、指数和基本面因子。</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>数据集</th>
+              <th>日期范围</th>
+              <th>说明</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="strategyDataBody">
+            <tr><td colspan="4">加载中…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
     <div class="main-split">
-      <!-- 左栏：每日数据更新（行情 / L2 / 资金面）+ 低频财务扩展 -->
+      <!-- 左栏：每日数据更新（行情 / L2 / 市场环境说明）+ 低频财务扩展 -->
       <section class="card update-card" id="updateCard">
         <h2>数据更新</h2>
 
@@ -61,21 +89,12 @@
           <button type="button" id="btnL2Daily" class="btn primary btn-block">运行 l2_daily 因子计算</button>
         </div>
 
-        <!-- 资金面：alloc_v2 增量更新，每日常驻 -->
+        <!-- 原资金面 alloc_v2 已退役；市场环境观察改用独立 MarketWatch -->
         <div class="card-section">
-          <h3>资金面</h3>
-          <div class="row">
-            <label class="field narrow">
-              <span>overlap-days</span>
-              <input type="number" id="allocOverlapDays" value="7" min="1" step="1" />
-            </label>
-            <label class="field grow">
-              <span>结束日（可选）</span>
-              <input type="date" id="allocEndDate" />
-            </label>
-          </div>
-          <p class="hint">增量更新 data/alloc_v2；研究站请另跑 serve（8766）。</p>
-          <button type="button" id="btnAllocV2" class="btn primary btn-block">运行 alloc_v2 update</button>
+          <h3>市场环境</h3>
+          <button type="button" id="btnMarketWatchSide" class="btn primary btn-block" data-market-watch>市场观察</button>
+          <p class="hint">在新标签页打开 MarketWatch。alloc_v2 / flow_monitor 已退役，历史数据只读归档在 MarketWatch/data/archive/。</p>
+          <p class="hint market-watch-error" id="marketWatchError" hidden></p>
         </div>
 
         <!-- 财务不常用：默认收起 -->

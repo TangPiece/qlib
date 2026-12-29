@@ -1,0 +1,26 @@
+{
+  "package": "DataWarehouse_Reorg_Phase3B_Registry_Update_v1_Rollback_Evidence_Audit",
+  "status": "ROLLBACK_EVIDENCE_AUDIT_COMPLETE",
+  "overall": "PASS_WITH_LIMITATIONS",
+  "readonly": true,
+  "registry_rewritten": false,
+  "phase3b_rerun": false,
+  "gates": {
+    "RBA-G01": "PASS",
+    "RBA-G02": "PASS",
+    "RBA-G03": "PASS",
+    "RBA-G04": "PASS",
+    "RBA-G05": "PASS",
+    "RBA-G06": "NOT_VERIFIED",
+    "RBA-G07": "PASS",
+    "RBA-G08": "PASS"
+  },
+  "atomicity": "NOT_VERIFIED",
+  "five_file_live_match_after": true,
+  "paper": "NO",
+  "live": "NO",
+  "forward_untouched": true,
+  "phase4_started": false,
+  "chatgpt_review": "PASS_WITH_LIMITATIONS",
+  "accepted": true
+}

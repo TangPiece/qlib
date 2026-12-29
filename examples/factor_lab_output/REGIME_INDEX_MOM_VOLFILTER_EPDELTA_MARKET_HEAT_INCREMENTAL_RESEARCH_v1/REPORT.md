@@ -1,0 +1,45 @@
+# REGIME_INDEX_MOM_VOLFILTER_EPDELTA_MARKET_HEAT_INCREMENTAL_RESEARCH_v1
+
+## 冻结规格
+- 只研究市场冷热对 EPDELTA A/B 条件收益的增量信息
+- 不替换原 Regime，不跑冷/温=A、热=B 切换账本
+- A=EP_Qlib_Delta，B=VWAP_MOM，T Close / T+1 Open，21 日，COST_V1
+- 温度公式沿用白马冻结口径，阈值不改
+- Paper=NO；Live=NO
+- Forward 未改: True
+
+## Gate
+- verdict: DIAGNOSTIC_COMPLETE
+- delivery_gate: PASS
+- incremental_gate: FAIL
+- pick_mismatch: 0
+- warmup_on_signal: 0
+
+## W_2023_2026
+- ORIG 100k annual_net_excess: 0.20418624634806481；复现差: 0.0
+- ALWAYS_A 100k annual_net_excess: 0.16810870144050116
+- ALWAYS_B 100k annual_net_excess: -0.09672978352827499
+- cold: n=24；A mean=0.016368560007922556；B mean=-0.0092168864799801；B-A mean=-0.025585446487902657；orig A/B=20/4
+- warm: n=10；A mean=0.0187092658525142；B mean=0.0019255025199788722；B-A mean=-0.01678376333253533；orig A/B=6/4
+- hot: n=12；A mean=0.006928881665435417；B mean=-0.004986654446985335；B-A mean=-0.011915536112420752；orig A/B=8/4
+
+## W_2007_2016
+- ORIG 100k annual_net_excess: -0.05584620334205004；复现差: 0.0
+- ALWAYS_A 100k annual_net_excess: 0.016871631001879717
+- ALWAYS_B 100k annual_net_excess: -0.1490820908991115
+- cold: n=46；A mean=-0.005178201742587094；B mean=-0.021702172411415643；B-A mean=-0.01652397066882855；orig A/B=36/10
+- warm: n=48；A mean=0.0017712347477899214；B mean=-0.008429604520032956；B-A mean=-0.010200839267822878；orig A/B=33/15
+- hot: n=22；A mean=0.07521418935111238；B mean=0.04795855084465353；B-A mean=-0.027255638506458835；orig A/B=14/8
+
+## W_2006_2026
+- ORIG 100k annual_net_excess: -0.04261619437669628；复现差: 0.0
+- ALWAYS_A 100k annual_net_excess: 0.02884216592534372
+- ALWAYS_B 100k annual_net_excess: -0.14558582134965392
+- cold: n=93；A mean=0.007178740583352572；B mean=-0.013067255487616253；B-A mean=-0.020245996070968823；orig A/B=76/17
+- warm: n=75；A mean=0.0028233389822861234；B mean=-0.0035951653658265626；B-A mean=-0.006418504348112686；orig A/B=49/26
+- hot: n=73；A mean=0.026871575851048594；B mean=0.009084021304593055；B-A mean=-0.017787554546455538；orig A/B=40/33
+
+## 约束
+- 本包不授权策略切换
+- 历史窗结果不能外推为 OOS 资格
+- 不把任何数字写成实盘承诺

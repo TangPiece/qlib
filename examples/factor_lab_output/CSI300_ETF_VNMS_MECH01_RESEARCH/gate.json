@@ -1,0 +1,23 @@
+{
+  "gate": "CSI300_ETF_VNMS_MECH01_RESEARCH",
+  "spec": "SPEC-510300-VNMS-MECH-01",
+  "status": "PROTOCOL_FROZEN",
+  "d0": "NOT_RUN",
+  "strategy_run": false,
+  "backtest_authorized": false,
+  "paper": false,
+  "live": false,
+  "forward_unchanged": true,
+  "independent_oos": false,
+  "g5": "NOT_MET",
+  "tradable": false,
+  "checks": {
+    "PROTOCOL_WRITTEN": true,
+    "SPEC_FROZEN": true,
+    "MECH04_UNTOUCHED": true,
+    "BACKTEST_AUTHORIZED": false,
+    "BACKTEST_RUN": false,
+    "PROTOCOL_FREEZE_ACCEPTED": true
+  },
+  "note": "协议冻结已接受。历史回测未授权，故无绩效 Gate。"
+}

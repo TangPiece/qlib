@@ -1,0 +1,69 @@
+{
+  "gate": "REGIME_INDEX_MOM_VOLFILTER_VWAPMOM_EPDELTA_63D__CLOSE_FILL",
+  "status": "PASS",
+  "diagnostic_only": true,
+  "paper": false,
+  "live": false,
+  "forward_unchanged": true,
+  "original_packages_unchanged": true,
+  "checks": {
+    "forward_unchanged": true,
+    "original_packages_unchanged": true,
+    "picks_match_original": true,
+    "all_fills_at_close": true,
+    "lot_fee_cash_ok": true
+  },
+  "missing": [],
+  "windows": [
+    "W_2023_2026",
+    "W_2007_2016",
+    "W_2006_2026"
+  ],
+  "fill": {
+    "signal": "T Close",
+    "execution": "T+1 Close",
+    "deal_price": "raw_close",
+    "align_to": "LightGBM deal_price=close with pred shift=1",
+    "cost": "COST_V1",
+    "unchanged": "A/B, CSI300 PIT, Top10 EW, 21d grid, 100k/200k, lot 100"
+  },
+  "results": {
+    "W_2023_2026": {
+      "100k": {
+        "annual_return": 0.17018194156057054,
+        "annual_net_excess": 0.16323708185215602,
+        "delta_vs_open": -0.040949164495908796
+      },
+      "200k": {
+        "annual_return": 0.18804875987792502,
+        "annual_net_excess": 0.1811039001695105,
+        "delta_vs_open": -0.00675567096866958
+      }
+    },
+    "W_2007_2016": {
+      "100k": {
+        "annual_return": -0.014273049958143491,
+        "annual_net_excess": -0.06429049956834787,
+        "delta_vs_open": -0.008444296226297832
+      },
+      "200k": {
+        "annual_return": -0.01745246662917299,
+        "annual_net_excess": -0.06746991623937737,
+        "delta_vs_open": -0.0014637968136805846
+      }
+    },
+    "W_2006_2026": {
+      "100k": {
+        "annual_return": 0.04182286434421556,
+        "annual_net_excess": -0.02877768521905777,
+        "delta_vs_open": 0.013838509157638512
+      },
+      "200k": {
+        "annual_return": 0.04508659609898702,
+        "annual_net_excess": -0.02551395346428631,
+        "delta_vs_open": 0.007073904999281844
+      }
+    }
+  },
+  "checked_at": "2026-12-24T22:46:27"
+}

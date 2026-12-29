@@ -1,0 +1,21 @@
+【Cursor 执行完成回传】P1_Data_Acquisition_PrePurchase_Qualification_Spec_v1
+
+状态：PREPURCHASE_SPEC_COMPLETED_PENDING_INDEPENDENT_REVIEW
+授权级别：READ_ONLY_PREPURCHASE_QUALIFICATION_PLANNING_ONLY
+范围：A01、A04、A05、A06、A07、B05
+交付物 7 份齐全；研究窗口 32 条（4 条候选研究为 UNKNOWN）；时间字段 7 个；数值门槛为 PROPOSED。
+六个数据集现状均为 INSUFFICIENT_EVIDENCE。
+供应商联系、询价、采购、真实 API、下载、采集均为 0；未修改受保护数据；Paper=NO；Live=NO；Forward=UNTOUCHED。
+保护区前后指纹一致：
+- DataWarehouse 95226 files e4efe2a244738bbe239408a1034978386231d90138dc37b991e033b2d7e67f05
+- Qlib cn_data 1037939 files 3e7fb0048d9767c244c14cf999b365118b4e11cbe2549af875976acf1b35cc3b
+- Forward 90 files e71da253179dd2aafb415b6b7ebf19312f0824af6ea146a2c72bb373076e0713
+
+SHA256：
+- decision_report.md de9b040cad216d7b508524e38cecff7700a322dacefb50c813ec3ae74f1e4440
+- p1_dataset_acceptance_criteria.csv 9e00f7cb56bf29c193021c7cbe2c72aa3ec11902aeaa6b5648fdf6309c26da1d
+- timestamp_semantics_matrix.csv 6b5f6f342fb68d172a77c0ecb18d1f5dea41069815838d8c70105feef2fe4400
+- vendor_sample_validation_protocol.md 9cc86dee007cfd3ddbf7f943a91f298db2e646724a89502273d84979c5f1c424
+- research_window_requirements.csv 584b666f18eb8a2b98a3c5af8d5b45c28eb55ee2e2714ca8e6e8df51bc320352
+- procurement_decision_rules.md 396560a22af127ae95020983af44e4794b3e39d8995de789ca942602a2834668
+- gate.json edc9815f98bc82b3d44c72925bf6272a587daeb55383967721d49e725e80a1c2

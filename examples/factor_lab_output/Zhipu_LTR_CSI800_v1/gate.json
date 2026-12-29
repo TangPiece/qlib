@@ -1,0 +1,49 @@
+{
+  "package": "Zhipu_LTR_CSI800_v1",
+  "status": "FAIL",
+  "failed_at": "gate1",
+  "paper": false,
+  "live": false,
+  "forward_modified": false,
+  "universe": "csi800_pit",
+  "benchmark": "csi800_sh000906",
+  "train_signal_start": "2007-01-31",
+  "members_on_first_signal": 800,
+  "min_valid_returns": 600,
+  "weights": {
+    "ic_a": 0.023172783491052625,
+    "ic_b": -0.012054891150023287,
+    "w_raw": null,
+    "w_a": null,
+    "w_b": null
+  },
+  "gate1": {
+    "rank_ic": null,
+    "rank_ic_pass": false,
+    "icir": null,
+    "icir_pass": false,
+    "top_bottom_spread": null,
+    "top_bottom_pass": false,
+    "max_single_ic": 0.023172783491052625,
+    "single_ic_pass": true,
+    "valid_months": 47,
+    "valid_months_pass": false,
+    "weight_rule_pass": true,
+    "pass": false
+  },
+  "gate2": {
+    "pass": false
+  },
+  "gate3": {
+    "status": "FAIL",
+    "ann_excess": null
+  },
+  "books": {},
+  "n_signals": {
+    "train": 120,
+    "valid": 60,
+    "oos": 60
+  },
+  "reg_ok_signals": 167,
+  "execution_note": "月频开盘换仓，权重随复权价漂移。长期反转是该股票第252个成交日前收盘除以第1008个成交日前收盘再取负，中间有效日收益少于600则缺失。量能是近20日成交额均值除以再往前230日均值再取负，分母有效天不足230或为0则缺失。原定800个有效日收益超过窗口上限756，已按后续冻结改为600。"
+}

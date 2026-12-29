@@ -1,0 +1,17 @@
+{
+  "gate": "DATA_AUDIT_AMOUNT",
+  "package": "PIT_AMOUNT_AUDIT_01",
+  "status": "FAIL",
+  "veto_triggered": true,
+  "veto_reasons": [
+    "amount.is覆盖率低于0.99:0.9839296321681517"
+  ],
+  "checked_at": "2026-12-16T17:16:37",
+  "paper": false,
+  "live": false,
+  "forward_untouched": true,
+  "announcement_alignment": "UNVERIFIED",
+  "execution_price_coverage_used_for_gate": false,
+  "alpha_status": "NOT_RUN",
+  "trading_status": "NOT_RUN"
+}

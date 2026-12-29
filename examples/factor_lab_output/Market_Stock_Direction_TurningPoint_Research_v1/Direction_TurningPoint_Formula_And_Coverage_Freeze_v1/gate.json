@@ -1,0 +1,41 @@
+{
+  "package": "Direction_TurningPoint_Formula_And_Coverage_Freeze_v1",
+  "parent_package": "Direction_Label_And_Data_Qualification_v1",
+  "parent_gate": "CONDITIONAL",
+  "phase1a_authorized": false,
+  "paper": false,
+  "live": false,
+  "forward_untouched": true,
+  "labels_regenerated": false,
+  "formula_status": "SPEC_DEVIATION_CONFIRMED",
+  "frozen_formula": {
+    "r_t": "ln(Close_t / Close_t-1)",
+    "sigma_21_t": "Std(logret[t-20:t], ddof=1) * sqrt(21)",
+    "B_t": "1.5 * sigma_21_t"
+  },
+  "implemented_formula": {
+    "sigma_21_t": "Std(logret[t-20:t], ddof=1)",
+    "B_t": "1.5 * sigma_21_t",
+    "sqrt21_applied": false
+  },
+  "coverage_freeze": {
+    "right_censor_status": "PENDING_CANDIDATE_WINDOW",
+    "right_censor_excluded_from_candidate_coverage_denominator": true,
+    "true_uncomputable": [
+      "missing_trend_lookback_close",
+      "missing_vol_window_close",
+      "UNDETERMINED"
+    ],
+    "market_and_stock_same_rule": true,
+    "stock_denominator": "CSI300 PIT and valid T close, excluding PENDING_CANDIDATE_WINDOW",
+    "diagnostic_stock_candidate_coverage_ex_right_censor": 0.991528,
+    "coverage_rule_written_to_parent_gate": false
+  },
+  "affected_labels_if_regenerated": {
+    "market_turning_point_rows": 2418,
+    "stock_turning_point_rows_with_barrier": 711962,
+    "direction_labels_unaffected": true
+  },
+  "regeneration_authorized": false,
+  "phase0_pass": false
+}

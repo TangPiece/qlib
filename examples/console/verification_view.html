@@ -151,15 +151,31 @@
       ["performance", "模型表现"],
       ["holdings", "持仓"],
       ["split", "切分口径"],
+      ["decoupling", "收益与信号"],
     ];
     let html = "<p>检测状态 " + esc(anomaly.status) + " · 非通过标记 " + esc(anomaly.n_flags) + " · 源文件未改 " + (anomaly.source_unchanged ? "是" : "否") + "</p>";
     html += note(anomaly.note || "");
+    if (anomaly.rules_profile) html += note(anomaly.rules_profile);
+    if (anomaly.rules_sha256) html += '<p class="anomaly-note">规则 sha256：<code>' + esc(String(anomaly.rules_sha256).slice(0, 16)) + "…</code></p>";
+    const thr = anomaly.thresholds || {};
+    const ctx = anomaly.strategy_context || {};
+    html += '<div class="kv">' +
+      '<div><div class="label">TopK</div><div class="value">' + esc(thr.topk == null ? "—" : thr.topk) + "</div></div>" +
+      '<div><div class="label">label horizon</div><div class="value">' + esc(thr.label_horizon == null ? "—" : thr.label_horizon) + "</div></div>" +
+      '<div><div class="label">集中度阈值</div><div class="value">' + (thr.concentration_warning == null ? "—" : fmtPct(thr.concentration_warning, 1)) + " / " + (thr.high_concentration == null ? "—" : fmtPct(thr.high_concentration, 1)) + "</div></div>" +
+      '<div><div class="label">年化成本阈值</div><div class="value">' + (thr.cost_burden_annual == null ? "—" : fmtPct(thr.cost_burden_annual, 1)) + "</div></div>" +
+      "</div>";
+    if (ctx.topk_source) html += '<p class="anomaly-note">TopK 来源：' + esc(ctx.topk_source) + "</p>";
     html += '<div class="kv">' + order.map(function (pair) {
       const block = counts[pair[0]] || {};
       return '<div><div class="label">' + esc(pair[1]) + '</div><div class="value">' +
         "E " + esc(block.ERROR || 0) + " · W " + esc(block.WARNING || 0) + " · I " + esc(block.INFO || 0) +
         "</div></div>";
     }).join("") + "</div>";
+    const extreme = anomaly.extreme_stats || {};
+    if (extreme.warn_per_day != null) {
+      html += '<p class="anomaly-note">截面极端值：日均 ' + fmt(extreme.warn_per_day, 2) + " 行 · 触发日 " + esc(extreme.extreme_days == null ? "—" : extreme.extreme_days) + " · 触发行 " + esc(extreme.extreme_rows == null ? "—" : extreme.extreme_rows) + "</p>";
+    }
     const split = anomaly.split_compare || {};
     const slices = [
       ["Qlib Test", split.qlib_test],

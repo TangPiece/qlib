@@ -1,0 +1,27 @@
+{
+  "package": "TripleSleeve_SC_CURRENT_SNAPSHOT_DIAGNOSTIC_v1",
+  "diagnostic_only": true,
+  "pit_399101": "FAIL",
+  "official_hist_verdict": "FAIL",
+  "universe": "monthly_399101_last_asof_not_daily_pit",
+  "daily_pit": false,
+  "current_snapshot_fill": false,
+  "overwrote_static_2026_11_30": true,
+  "asof_no_lookahead": true,
+  "smallcap_diagnostic_run": true,
+  "ledger_identity_ok": true,
+  "hist_wh_etf_reused_match": true,
+  "forward_untouched": true,
+  "paper": "NO",
+  "live": "NO",
+  "actual_end": "2026-11-12",
+  "request_end": "2026-12-24",
+  "notes": [
+    "非正式诊断，月度 last-asof 不是日频 PIT",
+    "不得当作 399101 PIT 或正式 HIST 结论",
+    "白马/ETF 复用 HIST 净值，本包未重跑这两腿",
+    "请求末日之后的缺口未填补",
+    "旧 2026-11-30 当前快照静态回填结果已被本轮覆盖"
+  ],
+  "verdict": "DIAGNOSTIC_ONLY"
+}

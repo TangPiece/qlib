@@ -1,0 +1,14 @@
+{
+  "task": "CAT_T2_CLOSEOUT_AUDIT",
+  "verdict": "PASS",
+  "decision": "NOT_TRADABLE",
+  "project_status": "CLOSED_AS_FAILED",
+  "paper": "NO",
+  "live": "NO",
+  "forward_unchanged": true,
+  "retrained": false,
+  "resigned": false,
+  "rebacktested": false,
+  "mktcap_missing_day_stats": 43,
+  "audit_fail": []
+}

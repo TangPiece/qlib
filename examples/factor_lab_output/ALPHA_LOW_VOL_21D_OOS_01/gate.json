@@ -1,0 +1,24 @@
+{
+  "gate": "ALPHA_OOS",
+  "package": "ALPHA_LOW_VOL_21D_OOS_01",
+  "status": "PASS",
+  "veto_triggered": false,
+  "veto_reasons": [],
+  "checks": {
+    "A1_ic_mean_h21_gt_0": true,
+    "A2_rankic_mean_h21_gt_0": true,
+    "A3_rankic_t_h21_ge_2": true,
+    "A4_n_days_h21_ge_500": true,
+    "A5_persistence": true,
+    "A6_delta_rankic": true,
+    "A7_delta_ic_mean_gt_0": true,
+    "A8_n_days_common_ge_500": true
+  },
+  "checked_at": "2026-12-16T17:23:52",
+  "paper": false,
+  "live": false,
+  "forward_untouched": true,
+  "coverage_used_for_gate": false,
+  "portfolio_status": "NOT_RUN",
+  "trading_status": "NOT_RUN"
+}

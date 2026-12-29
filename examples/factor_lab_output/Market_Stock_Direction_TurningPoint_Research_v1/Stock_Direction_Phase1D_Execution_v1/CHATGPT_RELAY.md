@@ -1,0 +1,44 @@
+【Cursor 执行完成回传】Stock_Direction_Phase1D_Execution_v1
+
+授权：AUTHORIZED_PHASE1D_ONLY
+G0=PASS；G4=PASS
+D1 总体 CONDITIONAL；D2 总体 CONDITIONAL
+D1/D2 独立判定，未合并
+Paper=NO；Live=NO；Forward 未改；父标签未改
+仅拟合 B0-B3；未训练额外模型；未重跑 1A/Phase 0
+OOS：D1 未执行；D2 未执行。依据：各自 Validation 未同时满足 G0/G1/G2/G3 全部 PASS
+
+必须区分：
+- D1 绝对方向预测能力：未成立，G1=CONDITIONAL
+- D2 相对方向预测能力：未成立，G1=CONDITIONAL
+- 增量价值：D1/D2 的 G2 均为 FAIL，解释 NO_DEMONSTRATED_INCREMENTAL_VALUE
+- 时间稳定性：D1/D2 均为 PASS_WITH_MODEL_DIFFERENCES；B3 两年均未优于 B0
+- 交易资格：不具备
+
+G0：
+- 标签行 717992
+- H=21 Validation D1=138911，D2=138911，与此前核对一致
+- Trend_21 缺失 2640，按回退处理
+
+H=21 样本：Train 276728；Validation 138911；OOS 计数 280674
+D1 Validation 类别：UP 60629 / DOWN 78199 / FLAT 83
+D2 Validation 类别：RELATIVE_UP 67807 / RELATIVE_DOWN 71104 / RELATIVE_FLAT 0
+
+D1 H=21 Validation：
+- B0 LL 0.695836 Brier 0.498662 ECE 0.055024
+- B1 LL 0.695352 Brier 0.498205 ECE 0.006696；G1_B1=CONDITIONAL；LL差值CI [-0.001979, 0.001111]；Brier差值CI [-0.001949, 0.001134]
+- B2 LL 0.700780 Brier 0.503572 ECE 0.043117；G1_B2=FAIL
+- B3 LL 0.696359 Brier 0.499271 ECE 0.002233；G1_B3=FAIL；LL差值CI [0.000051, 0.001014]
+- G3_B1=PASS；G3_B2=PASS；G3_B3=FAIL
+
+D2 H=21 Validation：
+- B0 LL 0.700269 Brier 0.507032 ECE 0.060468
+- B1 LL 0.700255 Brier 0.507014 ECE 0.059809；G1_B1=CONDITIONAL；LL差值CI [-0.000124, 0.000097]
+- B2 LL 0.698669 Brier 0.505442 ECE 0.053114；G1_B2=CONDITIONAL；LL差值CI [-0.003723, 0.000152]
+- B3 LL 0.701261 Brier 0.507978 ECE 0.059808；G1_B3=FAIL；LL差值CI [0.000035, 0.001943]
+- G3_B1=PASS；G3_B2=PASS；G3_B3=FAIL
+- B3 相对 B1/B2 均 FAIL
+
+Bootstrap：circular；按交易日抽样并保留当日全部股票；L=H；B=1000；seed=21；numpy 2.0.2 PCG64；已保存区块起点、抽样日期、有效样本数、配对标识。
+
+约束事实：勿重跑已完成审计；不改 Forward；不开 Paper/Live；OOS 未用于改判。预测能力不等于可交易 Alpha。

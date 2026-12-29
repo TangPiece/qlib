@@ -1,0 +1,56 @@
+{
+  "package": "Existing_Data_Research_Start_Sequence_v1",
+  "status": "START_SEQUENCE_COMPLETED_PENDING_INDEPENDENT_REVIEW",
+  "authorization_level": "READ_ONLY_EXISTING_DATA_RESEARCH_START_SEQUENCE_ONLY",
+  "withdrawn_package_not_executed": "P1_Current_Asset_Research_Usability_and_NoPurchase_Path_v1",
+  "cited_packages": [
+    "Market_Data_Collection_Platform_Scope_Review_v1",
+    "Market_Data_Source_Qualification_v1",
+    "Market_Data_Source_Evidence_Gap_Closure_v1",
+    "Data_Acquisition_and_Research_Value_Decision_v1",
+    "P1_Data_Acquisition_PrePurchase_Qualification_Spec_v1_Targeted_Revision_v6",
+    "P1_Vendor_Candidate_Selection_and_Evidence_Request_Plan_v1_Targeted_Revision_v1"
+  ],
+  "dataset_count_cited": 24,
+  "research_project_count": 15,
+  "start_sequence_rows": 15,
+  "can_start_count": 2,
+  "limited_scope_count": 3,
+  "frozen_status_count": 10,
+  "original_goal_frozen_count": 12,
+  "local_data_reinventoried": false,
+  "prior_audits_rerun": false,
+  "index_399101_reprobed": false,
+  "vendor_contact_count": 0,
+  "inquiry_letter_sent_count": 0,
+  "current_decision_for_p1_six": "INSUFFICIENT_EVIDENCE",
+  "data_source_qualification": "NOT_PASSED",
+  "historical_pit": "NOT_PASSED",
+  "index_399101_daily_pit": "FAIL",
+  "dataset_upgraded_to_qualified": false,
+  "research_execution_authorized": false,
+  "backtest_or_training_run": false,
+  "purchase_authorized": false,
+  "development_authorized": false,
+  "collection_authorized": false,
+  "paper": "NO",
+  "live": "NO",
+  "forward": "UNTOUCHED",
+  "protected_roots_unchanged": true,
+  "prior_decision_packages_untouched": true,
+  "datawarehouse": {
+    "n_files": 95226,
+    "tree_sha256": "e4efe2a244738bbe239408a1034978386231d90138dc37b991e033b2d7e67f05",
+    "method": "relpath+NUL+bytes+newline"
+  },
+  "qlib_cn_data": {
+    "n_files": 1037939,
+    "tree_sha256": "3e7fb0048d9767c244c14cf999b365118b4e11cbe2549af875976acf1b35cc3b",
+    "method": "relpath+NUL+bytes+newline"
+  },
+  "forward_fingerprint": {
+    "n_files": 90,
+    "tree_sha256": "e71da253179dd2aafb415b6b7ebf19312f0824af6ea146a2c72bb373076e0713",
+    "method": "relpath+bytes"
+  }
+}

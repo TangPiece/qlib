@@ -1,0 +1,36 @@
+{
+  "task": "CAT_T0_FIX_PANEL",
+  "verdict": "PASS",
+  "paper": "NO",
+  "live": "NO",
+  "forward_unchanged": true,
+  "n_signal_months": 154,
+  "first_signal_date": "2014-01-30",
+  "last_signal_date": "2026-10-30",
+  "n_universe_rows": 123214,
+  "n_feature_rows": 106994,
+  "n_feature_complete_total": 102605,
+  "n_label_available_total": 106255,
+  "n_after_filter_20261030": 793,
+  "months_zero_after_filter": [],
+  "months_suspend_unverified": [
+    "2018-12-28"
+  ],
+  "checks": {
+    "signal_months_154": true,
+    "month_after_filter_gt_0": true,
+    "last_signal_20261030_tradable_gt_0": true,
+    "last_signal_suspend_verified": true,
+    "feature_12_exist": true,
+    "feature_missing_lt_50pct": true,
+    "panel_rows_equal_filtered": true,
+    "label_available_ge_20000": true,
+    "benchmark_cover_2019_20261211": true,
+    "no_future_features": true,
+    "dividend_yield_dropped": true,
+    "no_train_no_backtest_no_fill": true
+  },
+  "fail_reasons": [],
+  "trained": false,
+  "backtested": false
+}

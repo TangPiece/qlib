@@ -1,0 +1,39 @@
+{
+  "gate": "CSI300_ETF_VNMS_MECH01_HIST_100K_v1",
+  "spec": "SPEC-510300-VNMS-MECH-01",
+  "status": "FAIL",
+  "d0": "PASS",
+  "checks": {
+    "D0": true,
+    "STATIC_AUDIT": true,
+    "G0": true,
+    "G2_M1_vs_C0": false,
+    "G2_M1_vs_C1": false,
+    "NO_STOP": false,
+    "CLOSED_UNTOUCHED": true,
+    "FORWARD": true,
+    "NO_200K": true
+  },
+  "paper": false,
+  "live": false,
+  "forward_unchanged": true,
+  "independent_oos": false,
+  "g5": "NOT_MET",
+  "strategy_run": true,
+  "tradable": false,
+  "primary_capital": 100000,
+  "capital_200k_run": false,
+  "m1_100k_annual_return": -0.04486782979742465,
+  "m1_100k_max_drawdown": -0.5697122038635194,
+  "m1_100k_sharpe": -0.23875887856410888,
+  "m1_100k_n_roundtrips": 43,
+  "c0_100k_annual_return": -0.01629835384914957,
+  "c0_100k_max_drawdown": -0.517273833409825,
+  "c0_100k_sharpe": -0.02997458004940538,
+  "c1_100k_annual_return": -0.00798330757980914,
+  "b0_100k_annual_return": 0.02821041658500234,
+  "stop_reasons": [
+    "M1 完整买卖回合超过 30"
+  ],
+  "note": "即使历史 Gate 通过，也只是历史候选，不是独立 OOS，不是实盘授权"
+}

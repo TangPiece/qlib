@@ -1,0 +1,127 @@
+{
+  "package": "Rolling21D_VolPrice_Spec_v1",
+  "phase": "Alpha_Evaluation_Archived",
+  "instruction": "START_ROLLING21D_VOLPRICE_TRAINING_11_TASKS",
+  "status": "ALPHA_EVALUATION_COMPLETED_PASS_WITH_LIMITATIONS / B_BETTER_THAN_A = TRUE / ARCHIVED",
+  "protocol_freeze_approved": true,
+  "training_authorized": true,
+  "next_gate_required": "TRAINING_EXECUTION_AUTHORIZATION（须单独申请）",
+  "freeze_record_review": "PASS（CHATGPT_REPLY_09.md）",
+  "next_gate": "Incremental Value 研究协议设计与审查（仅可申请，未授权执行）",
+  "execution_review_materials": "TRAINING_EXECUTION_REVIEW_FACTS.md",
+  "frozen_version": "Final_Protocol_Clarification_v1",
+  "previous_phase_gate": "gate_training_authorized.json",
+  "generated_at": "2026-12-21T18:10:00",
+  "paper": false,
+  "live": false,
+  "forward_untouched": true,
+  "no_model_instantiated_or_run": true,
+  "no_qrun_started": true,
+  "no_real_ic_computed": true,
+  "no_oos_evaluation": true,
+  "no_mlruns_created": true,
+  "freeze_manifest": {
+    "file": "FROZEN_PROTOCOL_MANIFEST.json",
+    "sha256": "ab996c6f6366e0d9ba5afbd5c59233e82e19ed9f8fb3367263dad6efa0716ef1",
+    "n_files": 19,
+    "n_workflows": 11,
+    "training_protocol_md_sha256": "6486011b04623bf22962fcff0e82867780a88251889428389d6af71945d692f7",
+    "protocol_eval_sha256_prefix": "fc099797",
+    "oos_eval_reference_sha256_prefix": "4f8bdc4b",
+    "qlib_commit": "f4700caf19e7832ffe487bc039240af09fe6d666",
+    "consistency_checks_all_pass": true,
+    "verify_command": "freeze_protocol_v1.py --verify"
+  },
+  "change_control": "冻结后不得自行修改特征/标签/数据集/过滤、模型架构与超参数、随机种子、训练轮数与早停、OOS 评价口径、A/B 判定条件、NW lag、非重叠定义；工程或配置错误须先提交变更说明经独立审查；不得以 OOS 表现为由修改协议",
+  "research_limitations_for_final_report": [
+    "外部公司行为 UNVERIFIED；标签称 Adjusted_Return_Internal_Consistent",
+    "外部停牌清单 UNVERIFIED",
+    "LightGBM 行采样不生效；不得事后补 bagging_freq",
+    "OOS 截尾比例 test 7.76% / train 4.82%；不得用 OOS 反向调整过滤规则",
+    "跨平台不保证逐位复现"
+  ],
+  "stage_status": {
+    "data": "PASS",
+    "exp_A_arch": "PASS",
+    "exp_B_arch": "PASS",
+    "data_recon": "PASS",
+    "protocol_revision": "PASS",
+    "protocol_freeze": "APPROVED",
+    "training": "DONE",
+    "alpha_eval": "COMPLETED_PASS_WITH_LIMITATIONS",
+    "incremental_eval": "NOT_AUTHORIZED",
+    "portfolio": "NOT_AUTHORIZED",
+    "trading": "NOT_AUTHORIZED",
+    "paper_live": "NO"
+  },
+  "evidence": [
+    "FROZEN_PROTOCOL_MANIFEST.json",
+    "TRAINING_PROTOCOL.md",
+    "CHATGPT_REPLY_08.md",
+    "freeze_protocol_v1.py"
+  ],
+  "training_execution_authorization": "TRUE（CHATGPT_REPLY_11.md；研究方已接受 OOS 随 qrun 自动生成，CHATGPT_RELAY_OOS_ACCEPTANCE.md）",
+  "run_command_received": true,
+  "qrun_started": true,
+  "experiment_records_created": true,
+  "run_command_required": "START_ROLLING21D_VOLPRICE_TRAINING_11_TASKS",
+  "authorized_scope": [
+    "A_Ridge",
+    "A_LightGBM_seed0-4",
+    "B_LSTM_seed0-4"
+  ],
+  "execution_constraints": "冻结配置与代码；macOS CPU；串行、每任务一次；每任务前校验冻结清单 sha256；不搜参/不加模型特征/不补跑 seed；全部完成前不据 OOS 改变执行；完成后 R06 + 补充评价 + 完整报告",
+  "not_authorized": [
+    "Incremental_Value_Execution",
+    "Experiment_C",
+    "Portfolio",
+    "Trading",
+    "Paper",
+    "Live"
+  ],
+  "runs": {
+    "completed": 11,
+    "failed": 0,
+    "external_interruptions": 1,
+    "interruption_detail": "首次启动时 A_Ridge 在数据加载阶段随启动 shell 会话被结束；recorder 771538ce 保留为 RUNNING、无 pred/label/指标；冻结文件不变，同配置重跑"
+  },
+  "post_run_checks_pass": true,
+  "r06_alignment_all_pass": true,
+  "ab_decision": {
+    "c1_median_rank_ic_B_gt_A": true,
+    "c2_same_index_B_gt_A_count": 5,
+    "c2_interpretation": "DIRECTIONAL_CONSISTENCY_DESCRIPTION_ONLY_NOT_A_PAIRED_STATISTICAL_TEST",
+    "c3_median_nw_t_B_ge_2": true,
+    "B_better_than_A": true
+  },
+  "key_numbers": {
+    "A_LightGBM_median": {
+      "rank_ic_mean": 0.0369,
+      "nw_t": 2.254,
+      "icir": 0.243,
+      "non_overlap": 0.0368
+    },
+    "B_LSTM_median": {
+      "rank_ic_mean": 0.0606,
+      "nw_t": 3.242,
+      "icir": 0.343,
+      "non_overlap": 0.0605
+    },
+    "A_Ridge_reference": {
+      "rank_ic_mean": 0.0499,
+      "nw_t": 2.57,
+      "icir": 0.302,
+      "non_overlap": 0.0498
+    }
+  },
+  "results_file": "FROZEN_RUN_RESULTS.json",
+  "results_sha256": "b286ee97f249d8db1a088d7932a3bf2d1752a7921e66f64807706d3c22bfe286",
+  "chatgpt_verdict": "CHATGPT_REPLY_12.md",
+  "archive": "ALPHA_EVALUATION_ARCHIVE.md",
+  "excluded_recorder": {
+    "id": "771538ced781411598c609dd1bc6366c",
+    "status": "RUNNING",
+    "reason": "首次启动 A_Ridge 数据加载阶段外部中断，无 pred/label/指标；保留不删、不参与评价"
+  },
+  "eval_tool_engineering_fix": "EVAL_TOOL_ENGINEERING_FIX.json（before 6712f1f2 → after a648fed1；非协议变更）"
+}

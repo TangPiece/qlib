@@ -1,0 +1,118 @@
+{
+  "package": "Direction_Label_And_Data_Qualification_v1",
+  "project": "Market_Stock_Direction_TurningPoint_Research_v1",
+  "phase": "Phase0_DATA_AND_LABEL_QUALIFICATION",
+  "verdict": "PASS",
+  "phase1a_authorized": false,
+  "phase1a_eligible_after_independent_review": true,
+  "paper": false,
+  "live": false,
+  "forward_untouched": true,
+  "no_training": true,
+  "no_factor_eval": true,
+  "no_backtest": true,
+  "no_param_search": true,
+  "fail_reasons": [],
+  "conditional_reasons": [],
+  "d_status": {
+    "D01": "PASS",
+    "D02": "PASS",
+    "D03": "PASS",
+    "D04": "PASS",
+    "D05": "PASS",
+    "D06": "PASS",
+    "D07": "PASS",
+    "D08": "PASS",
+    "D09": "PASS",
+    "D10": "PASS"
+  },
+  "market_daily_coverage": 1.0,
+  "market_h_complete": {
+    "1": 1.0,
+    "5": 1.0,
+    "10": 1.0,
+    "21": 1.0,
+    "42": 1.0,
+    "63": 1.0
+  },
+  "stock_h_abs_complete": {
+    "1": 0.9995945335882245,
+    "5": 0.9982679499561754,
+    "10": 0.9972181506925951,
+    "21": 0.9960544730023662,
+    "42": 0.9945491842205617,
+    "63": 0.9933575060610612
+  },
+  "stock_h_rel_complete": {
+    "1": 0.9995945335882245,
+    "5": 0.9982679499561754,
+    "10": 0.9972181506925951,
+    "21": 0.9960544730023662,
+    "42": 0.9945491842205617,
+    "63": 0.9933575060610612
+  },
+  "market_reversal": {
+    "n_signal_days": 2418,
+    "trend_coverage": 1.0,
+    "vol_coverage": 1.0,
+    "candidate_coverage": 0.9913151364764268,
+    "confirm_observable_coverage": 1.0,
+    "n_candidate": 1455,
+    "n_confirmed": 961,
+    "n_unconfirmed": 494,
+    "n_pending_confirmation": 0,
+    "n_pending_candidate_window": 21,
+    "status_counts": {
+      "REVERSAL_UNCONFIRMED": 494,
+      "NO_CANDIDATE": 942,
+      "REVERSAL_CONFIRMED": 961,
+      "PENDING_CANDIDATE_WINDOW": 21
+    }
+  },
+  "stock_reversal": {
+    "trend_coverage": 0.9861483319547836,
+    "vol_coverage": 0.9814750482492418,
+    "candidate_coverage": 0.9728425696167632,
+    "n_confirmed": 292510,
+    "n_unconfirmed": 150902,
+    "n_pending_confirmation": 51,
+    "diagnostic_among_valid_t_close": {
+      "n": 717992,
+      "trend_coverage": 0.9963230788086775,
+      "vol_coverage": 0.9916015777334566,
+      "candidate_computable_coverage": 0.982880032089494,
+      "n_undetermined": 6030,
+      "n_pending_candidate_window": 6262,
+      "n_no_clear_trend": 3608
+    }
+  },
+  "pit_identity_verifiable_rate": 1.0,
+  "align_fail": 0,
+  "reversal_align_fail": 0,
+  "formula_mismatch": 0,
+  "silent_fill_hits": 0,
+  "repro_mismatch": 0,
+  "data_end": "2026-12-17",
+  "is_window": [
+    "2017-01-03",
+    "2022-12-30"
+  ],
+  "oos_window": [
+    "2023-01-03",
+    "2026-12-17"
+  ],
+  "runtime_sec": 100.706909,
+  "generated_at": "2026-12-18T23:25:35",
+  "verdict_original": "CONDITIONAL",
+  "chatgpt_independent_review": "PASS",
+  "upgrade_source_package": "Direction_TurningPoint_Label_Regeneration_v1",
+  "official_turning_point_labels": "v2_sqrt21",
+  "legacy_turning_point_labels_retained": true,
+  "conditional_reasons_original": [
+    "个股历史趋势覆盖率未达 99%",
+    "个股波动率覆盖率未达 99%",
+    "个股反转候选计算覆盖率未达 99%"
+  ],
+  "upgraded_at": "2026-12-18T23:36:17",
+  "upgrade_note": "ChatGPT 独立复核同意升级。旧标签与原始 CONDITIONAL 审计已归档，未覆盖。Phase 1 仍未授权。"
+}

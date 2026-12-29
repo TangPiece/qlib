@@ -11,6 +11,10 @@
   // 同一配置下用户改过 horizon 后，状态刷新不再覆盖
   let horizonTouched = false;
   let lastHorizonKey = "";
+  // 一键更新包含的数据集，由 /api/data-coverage 下发
+  let strategyOneClick = [];
+  // 会改动数据日期范围的任务类型
+  const DATA_JOB_KINDS = new Set(["strategy-data", "update-data", "l2-daily", "fund-cn"]);
 
   function toast(msg, isError = false) {
     const el = $("toast");
@@ -197,12 +201,96 @@
     jobBusy = !!busy;
     $("btnUpdateData").disabled = jobBusy;
     $("btnL2Daily").disabled = jobBusy;
-    $("btnAllocV2").disabled = jobBusy;
     $("btnFundCn").disabled = jobBusy;
     $("btnTrain").disabled = jobBusy;
     $("btnExport").disabled = jobBusy;
+    syncStrategyButtons();
     // 滚动专用按钮还要受当前模型类型约束。
     applyPrepRollingState();
+  }
+
+  /** 策略数据更新按钮：任务运行中全部禁用；一键按钮在覆盖信息加载前也禁用。 */
+  function syncStrategyButtons() {
+    document.querySelectorAll("[data-strategy-update]").forEach((btn) => {
+      btn.disabled = jobBusy || (btn.id === "btnStrategyDataAll" && !strategyOneClick.length);
+    });
+  }
+
+  /** 读取并渲染各数据集的日期范围。 */
+  async function refreshCoverage() {
+    const body = $("strategyDataBody");
+    try {
+      const data = await api("/api/data-coverage");
+      strategyOneClick = data.one_click || [];
+      body.innerHTML = (data.datasets || [])
+        .map((d) => {
+          const range = d.error
+            ? `<span class="sd-error">${escapeHtml(d.error)}</span>`
+            : `${escapeHtml(d.start)} ~ ${escapeHtml(d.end)}`;
+          const action = d.updatable
+            ? `<button type="button" class="btn primary" data-strategy-update data-dataset="${escapeAttr(d.id)}" data-label="${escapeAttr(d.label)}">更新</button>`
+            : '<span class="sd-readonly">只读</span>';
+          return `<tr data-dataset-row="${escapeAttr(d.id)}">
+            <td>${escapeHtml(d.label)}</td>
+            <td class="sd-range">${range}</td>
+            <td class="sd-note">${escapeHtml(d.note || "")}</td>
+            <td>${action}</td>
+          </tr>`;
+        })
+        .join("");
+      $("strategyDataHint").textContent =
+        `一键更新依次执行 Qlib 行情、A 股、ETF、指数和基本面因子。读取于 ${String(data.checked_at || "").replace("T", " ")}`;
+    } catch (e) {
+      body.innerHTML = `<tr><td colspan="4" class="sd-error">读取失败：${escapeHtml(e.message || e)}</td></tr>`;
+    }
+    syncStrategyButtons();
+  }
+
+  /** 启动策略数据更新任务。 */
+  async function startStrategyUpdate(datasets, label) {
+    if (jobBusy || !datasets.length) return;
+    setBusy(true);
+    try {
+      const data = await api("/api/strategy-data", {
+        method: "POST",
+        body: JSON.stringify({ datasets }),
+      });
+      toast(`已启动更新：${label}`);
+      await watchJob(data.job);
+    } catch (e) {
+      setBusy(false);
+      toast(e.message, true);
+    }
+  }
+
+  let marketWatchTimer = null;
+
+  function setMarketWatchBusy(busy) {
+    clearTimeout(marketWatchTimer);
+    document.querySelectorAll("[data-market-watch]").forEach((b) => (b.disabled = busy));
+    // 新标签页被提前关闭时收不到回执，超时后恢复按钮
+    if (busy) marketWatchTimer = setTimeout(() => setMarketWatchBusy(false), 60000);
+  }
+
+  // 接收启动页回传的结果
+  new BroadcastChannel("market-watch").addEventListener("message", (ev) => {
+    const data = ev.data || {};
+    setMarketWatchBusy(false);
+    if (data.ok) {
+      toast(data.started ? "市场观察已启动" : "已打开市场观察");
+      return;
+    }
+    const errEl = $("marketWatchError");
+    errEl.textContent = `市场观察打开失败：${data.error || "未知错误"}`;
+    errEl.hidden = false;
+    toast(errEl.textContent, true);
+  });
+
+  /** 点击时立即打开启动页，由它调用 /api/market-watch 并跳转，避免被浏览器拦截。 */
+  function openMarketWatch() {
+    $("marketWatchError").hidden = true;
+    setMarketWatchBusy(true);
+    window.open("/static/market_watch_launch.html", "_blank");
   }
 
   /** date input 的 YYYY-MM-DD → YYYYMMDD；空串保持为空 */
@@ -335,7 +423,7 @@
     }
     body.innerHTML = rows
       .map((r) => {
-        const kind = r.kind === "json" ? "JSON" : "旧HTML";
+        const kind = r.strategy_label || (r.kind === "json" ? "训练模型" : "旧HTML");
         const fav = !!r.favorited;
         // 星标切换收藏；收藏项由服务端置顶
         return `<tr class="${fav ? "is-favorited" : ""}">
@@ -347,7 +435,7 @@
             aria-label="${fav ? "取消收藏" : "收藏"}">${fav ? "★" : "☆"}</button>
         </td>
         <td>${escapeHtml(r.exp_name)}${r.profile_summary ? `<div class="hint">${escapeHtml(r.profile_summary)}</div>` : ""}</td>
-        <td>${kind}</td>
+        <td>${escapeHtml(kind)}</td>
         <td>${escapeHtml(r.mtime)}</td>
         <td>${r.size_mb} MB</td>
         <td class="actions">
@@ -475,6 +563,8 @@
             toast(`${job.kind} 失败: ${job.error || "unknown"}`, true);
           }
           refreshStatus().catch(() => {});
+          // 失败时前面的步骤也可能已写入，同样刷新日期范围
+          if (DATA_JOB_KINDS.has(job.kind)) refreshCoverage();
         }
       } catch (err) {
         stopPoll();
@@ -492,7 +582,7 @@
 
   $("btnRefresh").addEventListener("click", () => {
     refreshStatus()
-      .then(() => Promise.all([refreshResults(), refreshEpForward()]))
+      .then(() => Promise.all([refreshResults(), refreshEpForward(), refreshCoverage()]))
       .then(() => toast("已刷新"))
       .catch((e) => toast(e.message, true));
   });
@@ -681,29 +771,6 @@
     }
   });
 
-  // 资金面：alloc_v2 增量 update
-  $("btnAllocV2").addEventListener("click", async () => {
-    try {
-      const overlapRaw = ($("allocOverlapDays").value || "").trim();
-      const overlap_days = overlapRaw === "" ? 7 : Number(overlapRaw);
-      if (!Number.isFinite(overlap_days) || overlap_days < 1) {
-        toast("overlap-days 需为 >= 1 的整数", true);
-        return;
-      }
-      const end = ($("allocEndDate").value || "").trim();
-      const payload = { overlap_days };
-      if (end) payload.end = end;
-      const data = await api("/api/alloc-v2", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
-      toast(end ? `已启动 alloc_v2 update → ${end}` : "已启动 alloc_v2 update");
-      await watchJob(data.job);
-    } catch (e) {
-      toast(e.message, true);
-    }
-  });
-
   // 财务：fund_cn compute/all，可选 dump
   $("btnFundCn").addEventListener("click", async () => {
     try {
@@ -727,6 +794,19 @@
     } catch (e) {
       toast(e.message, true);
     }
+  });
+
+  $("btnStrategyDataAll").addEventListener("click", () => {
+    startStrategyUpdate(strategyOneClick, "一键更新行情");
+  });
+
+  $("strategyDataBody").addEventListener("click", (ev) => {
+    const btn = ev.target.closest("[data-dataset]");
+    if (btn && !btn.disabled) startStrategyUpdate([btn.dataset.dataset], btn.dataset.label);
+  });
+
+  document.querySelectorAll("[data-market-watch]").forEach((btn) => {
+    btn.addEventListener("click", openMarketWatch);
   });
 
   $("btnTrain").addEventListener("click", async () => {
@@ -777,6 +857,8 @@
       toast(e.message, true);
     }
   });
+
+  refreshCoverage();
 
   loadModels()
     .then(() => refreshStatus())

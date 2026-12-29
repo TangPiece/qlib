@@ -1,0 +1,85 @@
+{
+  "package": "Direction_Label_And_Data_Qualification_Phase0_Remediation_v1",
+  "parent_package": "Direction_Label_And_Data_Qualification_v1",
+  "parent_gate_unchanged": "CONDITIONAL",
+  "suggested_parent_gate": "CONDITIONAL",
+  "verdict": "REMEDIATION_AUDIT_COMPLETE",
+  "phase1a_authorized": false,
+  "paper": false,
+  "live": false,
+  "forward_untouched": true,
+  "labels_regenerated": false,
+  "r01": {
+    "denominator_definition": "PIT 且 T 日有效收盘，与方向标签分母一致",
+    "n_valid_t_close": 717992,
+    "trend_coverage": 0.9963230788086775,
+    "vol_coverage": 0.9916015777334566,
+    "candidate_computable_coverage": 0.982880032089494,
+    "trend_gate_099": true,
+    "vol_gate_099": true,
+    "candidate_gate_099": false,
+    "n_candidate_not_computable": 12292,
+    "status_counts_valid_t_close": {
+      "REVERSAL_UNCONFIRMED": 150902,
+      "UNDETERMINED": 6030,
+      "REVERSAL_CONFIRMED": 292510,
+      "NO_CANDIDATE": 258629,
+      "NO_CLEAR_TREND": 3608,
+      "PENDING_CONFIRMATION": 51,
+      "PENDING_CANDIDATE_WINDOW": 6262
+    },
+    "status_counts_all_pit": {
+      "REVERSAL_UNCONFIRMED": 150902,
+      "UNDETERMINED": 13438,
+      "REVERSAL_CONFIRMED": 292510,
+      "NO_CANDIDATE": 258629,
+      "NO_CLEAR_TREND": 3608,
+      "PENDING_CONFIRMATION": 51,
+      "PENDING_CANDIDATE_WINDOW": 6262
+    },
+    "noncomputable_reason_counts": {
+      "missing_trend_lookback_close": 2640,
+      "missing_vol_window_close": 3390,
+      "pending_candidate_window": 6262
+    },
+    "n_undetermined_valid_t_close": 6030,
+    "note": "NO_CANDIDATE 计为可计算；UNDETERMINED 计为不可判定；二者分开统计"
+  },
+  "r02": {
+    "source_file": "/Users/900game/Desktop/ai/qlib/examples/direction_label_and_data_qualification_v1.py",
+    "rolling_std_logret": "def rolling_std_logret(close: np.ndarray, win: int, ddof: int) -> np.ndarray:\n    \"\"\"T 日可见的 win 日对数收益样本标准差。不足窗口则为 NaN。\"\"\"\n    n = close.shape[0]\n    out = np.full(n, np.nan, dtype=float)\n    logret = np.full(n, np.nan, dtype=float)\n    prev = close[:-1]\n    cur = close[1:]\n    ok = _finite_pos(prev) & _finite_pos(cur)\n    logret[1:][ok] = np.log(cur[ok] / prev[ok])\n    for t in range(win, n):\n        window = logret[t - win + 1 : t + 1]\n        if window.size == win and np.isfinite(window).all():\n            out[t] = float(np.std(window, ddof=ddof))\n    return out\n",
+    "impl_std_ddof": 1,
+    "impl_vol_mult": 1.5,
+    "impl_barrier_formula": "B_t = 1.5 * Std(logret[t-20:t], ddof=1)",
+    "impl_contains_sqrt21": false,
+    "protocol_spec_contains_sqrt21": false,
+    "protocol_barrier_line": [
+      "`sigma_21,t = Std(r_t-20 ... r_t)`，窗口 21，ddof=1",
+      "`B_t = 1.5 * sigma_21,t`",
+      "- 此前上涨且 `Close_t+k / Close_t - 1 <= -B_t` → 下跌反转候选",
+      "- 此前下跌且 `Close_t+k / Close_t - 1 >= B_t` → 上涨反转候选"
+    ],
+    "chatgpt_freeze_rendered_formula": "sigma_21,t = Std(r_{t-20} ... r_t)_21 ; B_t = 1.5 * sigma_21,t",
+    "chatgpt_review_interpretation": "review claimed the freeze required multiplying by sqrt(21)",
+    "code_multiplies_sqrt21": false,
+    "code_vs_protocol_file_match": true,
+    "labels_regenerated": false,
+    "original_labels_overwritten": false
+  },
+  "r03": {
+    "trend_formula_match": true,
+    "candidate_horizon_match": true,
+    "confirm_window_match": true,
+    "vol_mult_match": true,
+    "pending_not_marked_no_reversal": true,
+    "sqrt21_in_code": false,
+    "sqrt21_in_protocol_file": false,
+    "spec_consistency": "NEEDS_FREEZE_INTERPRETATION",
+    "affected_if_sqrt21_required": {
+      "market_rows_with_barrier": 2418,
+      "stock_rows_with_barrier": 711962,
+      "note": "若确认必须乘 √21，则所有已计算 barrier 的拐点标签都需重生成；本包未重生成"
+    }
+  },
+  "generated_at": "2026-12-18T23:27:47"
+}

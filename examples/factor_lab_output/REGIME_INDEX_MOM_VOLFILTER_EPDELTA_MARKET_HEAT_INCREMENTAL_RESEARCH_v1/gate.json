@@ -1,0 +1,43 @@
+{
+  "package": "REGIME_INDEX_MOM_VOLFILTER_EPDELTA_MARKET_HEAT_INCREMENTAL_RESEARCH_v1",
+  "verdict": "DIAGNOSTIC_COMPLETE",
+  "delivery_gate": "PASS",
+  "incremental_gate": "FAIL",
+  "does_not_authorize_strategy_switching": true,
+  "paper": false,
+  "live": false,
+  "forward_unchanged": true,
+  "pick_mismatch": 0,
+  "warmup_on_signal": 0,
+  "repro": {
+    "W_2023_2026": {
+      "published_annual_net_excess_100k": 0.20418624634806481,
+      "reproduced_annual_net_excess_100k": 0.20418624634806481,
+      "abs_diff": 0.0,
+      "match": true
+    },
+    "W_2007_2016": {
+      "published_annual_net_excess_100k": -0.05584620334205004,
+      "reproduced_annual_net_excess_100k": -0.05584620334205004,
+      "abs_diff": 0.0,
+      "match": true
+    },
+    "W_2006_2026": {
+      "published_annual_net_excess_100k": -0.04261619437669628,
+      "reproduced_annual_net_excess_100k": -0.04261619437669628,
+      "abs_diff": 0.0,
+      "match": true
+    }
+  },
+  "incremental_inputs": {
+    "oos_hot_mean_b_minus_a": -0.011915536112420752,
+    "oos_cold_mean_b_minus_a": -0.025585446487902657,
+    "oos_hot_n": 12,
+    "oos_cold_n": 24,
+    "hist2007_hot_mean_b_minus_a": -0.027255638506458835,
+    "hist2007_cold_mean_b_minus_a": -0.01652397066882855,
+    "hist2007_hot_n": 22,
+    "hist2007_cold_n": 46
+  },
+  "checked_at": "2026-12-26T23:00:30"
+}

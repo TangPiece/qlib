@@ -1,0 +1,19 @@
+{
+  "package": "TripleSleeve_SC_399101_DISCREPANCY_INVESTIGATION_v1",
+  "module_a_003": "PASS",
+  "module_b_placeholder": "PARTIAL",
+  "module_c_delist_official": "PASS",
+  "pit_399101": "FAIL",
+  "reconstruction_authorized": false,
+  "smallcap_backtest": "NOT_AUTHORIZED",
+  "forward_untouched": true,
+  "paper": "NO",
+  "live": "NO",
+  "notes": [
+    "本包只做差异调查，不重跑规则重建，不回测",
+    "月度快照不得前向填成日频 PIT",
+    "退市日与简称含退不得冒充退市整理期首日",
+    "占位上市日不得填成真实上市日"
+  ],
+  "verdict": "FAIL"
+}

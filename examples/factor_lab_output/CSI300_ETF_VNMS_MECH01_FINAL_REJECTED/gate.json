@@ -1,0 +1,17 @@
+{
+  "gate": "CSI300_ETF_VNMS_MECH01_FINAL_REJECTED",
+  "spec": "SPEC-510300-VNMS-MECH-01",
+  "status": "FINAL_REJECTED",
+  "hist_status": "FAIL",
+  "paper": false,
+  "live": false,
+  "forward_unchanged": true,
+  "independent_oos": false,
+  "tradable": false,
+  "rerun": false,
+  "capital_200k_run": false,
+  "closed_packages_untouched": true,
+  "hist_gate_sha256": "ff5ea335a4d383f5613ce35d47c4a4fdeb426792cfa1c5e3a7caf768751a789a",
+  "hist_report_sha256": "127c86cc049e6fad06aafa795032e78a6c71d655f2d7fd17cc1bc6ddbc3acb73",
+  "hist_summary_sha256": "ad64066291681963de9787e53892c46f977a92db21b3abdbab1851018e19a71b"
+}

@@ -1,0 +1,92 @@
+{
+  "verdict": "DIAG014_FAIL",
+  "allow_meta_regime_015": false,
+  "paper": "NO",
+  "live": "NO",
+  "checks": {
+    "states_both_samples_ge_60_count": true,
+    "state_duration_median": false,
+    "is_best_oos_sharpe_gt_0_3_count": true,
+    "rank_spearman_median": false,
+    "oos_mean_pairwise_corr": true,
+    "oos_D_high_mean_daily_return": true,
+    "rolling_same_selection_ratio": true
+  },
+  "values": {
+    "states_both_samples_ge_60_count": 6,
+    "state_duration_median": 3.5,
+    "is_best_oos_sharpe_gt_0_3_count": 3,
+    "rank_spearman_median": -0.030303030303030297,
+    "oos_mean_pairwise_corr": 0.47324979610527895,
+    "oos_D_high_mean_daily_return": -0.0005025100690557045,
+    "rolling_same_selection_ratio": 0.7989690721649485
+  },
+  "is_choice": {
+    "T_low": "S008",
+    "T_mid": "S002",
+    "T_high": "S010",
+    "D_low": "S007",
+    "D_mid": "S007",
+    "D_high": "S012"
+  },
+  "oos_is_choice_sharpe": {
+    "T_low": {
+      "strategy": "S008",
+      "sharpe": 3.1552873142173024,
+      "pass": true
+    },
+    "T_mid": {
+      "strategy": "S002",
+      "sharpe": 1.4917064366892194,
+      "pass": true
+    },
+    "T_high": {
+      "strategy": "S010",
+      "sharpe": 0.5734473862420059,
+      "pass": true
+    },
+    "D_low": {
+      "strategy": "S007",
+      "sharpe": -0.3132178208585018,
+      "pass": false
+    },
+    "D_mid": {
+      "strategy": "S007",
+      "sharpe": -0.9917181483336973,
+      "pass": false
+    },
+    "D_high": {
+      "strategy": "S012",
+      "sharpe": -0.2330598775291278,
+      "pass": false
+    }
+  },
+  "state_days": {
+    "T_low": {
+      "in_sample": 325,
+      "out_sample": 134
+    },
+    "T_mid": {
+      "in_sample": 151,
+      "out_sample": 300
+    },
+    "T_high": {
+      "in_sample": 147,
+      "out_sample": 115
+    },
+    "D_low": {
+      "in_sample": 77,
+      "out_sample": 270
+    },
+    "D_mid": {
+      "in_sample": 264,
+      "out_sample": 501
+    },
+    "D_high": {
+      "in_sample": 255,
+      "out_sample": 135
+    }
+  },
+  "cluster_count": 10,
+  "note": "只读诊断。单策略不可用于交易的结论不变。未执行 META-REGIME-015。"
+}

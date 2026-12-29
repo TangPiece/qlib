@@ -1,0 +1,41 @@
+{
+  "package": "Index_399101_Future_Daily_PIT_Capture_Readiness_v1.1",
+  "status": "PROTOCOL_FROZEN",
+  "overall": "PASS_WITH_LIMITATIONS",
+  "freeze_status": "FROZEN",
+  "chatgpt_review_initial": "PASS_WITH_LIMITATIONS",
+  "chatgpt_review_final": "PASS_WITH_LIMITATIONS",
+  "protocol_frozen": true,
+  "collector_execution_spec_authorized": false,
+  "paper": "NO",
+  "live": "NO",
+  "forward_untouched": true,
+  "forward_files": 90,
+  "phase4": "NOT_AUTHORIZED",
+  "collector_started": false,
+  "collector_authorized": false,
+  "new_data_fetched": false,
+  "consistency_check_rerun": false,
+  "data_files_modified": false,
+  "registry_modified": false,
+  "historical_status": "MONTHLY_ASOF_SNAPSHOT_NOT_VERIFIED_PIT",
+  "index_399101_daily_pit": "FAIL",
+  "gates": {
+    "V11-G01": "PASS",
+    "V11-G02": "PASS",
+    "V11-G03": "PASS",
+    "V11-G04": "PASS",
+    "V11-G05": "PASS",
+    "V11-G06": "PASS",
+    "V11-G07": "PASS",
+    "V11-G08": "PASS",
+    "V11-S01": "PASS"
+  },
+  "protocol_sha256": {
+    "FROZEN_SPEC.md": "5d2482768a480e7d9e3e49f1024cd72e248723e4337afe1b277be956773a17df",
+    "CAPTURE_PROTOCOL_v1.1.md": "fd496162a807c23470b950417aaa1676c4d904aa2a7fde0ba4bd16d2ba3efce6",
+    "PROTOCOL_DIFF_v1_to_v1.1.json": "73b301d2a75b06a4ca59c32a540702cb7baddcbd022592b72b61892957517ae7",
+    "PROTOCOL_SUPPLEMENT_DIFF.json": "881cad3c27cb2cee84651c5d8d7c840a0a47d1912325bead653e34139a81d5f5",
+    "combined": "fb907c8d0dc804f1fcc5817634b77bc7515bffab6bccee732f4e10edebd7547c"
+  }
+}

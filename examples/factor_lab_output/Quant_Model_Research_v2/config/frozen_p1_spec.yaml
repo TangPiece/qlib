@@ -1,0 +1,138 @@
+package: Quant_Model_Research_v2
+phase: P1_Training
+paper: false
+live: false
+training_authorized: true
+sample_parity_proven: true
+data_end: '2026-12-04'
+shared_handler:
+  infer_processors:
+  - class: Fillna
+    kwargs:
+      fields_group: feature
+      fill_value: 0
+  learn_processors:
+  - class: DropnaLabel
+  no_CSZScoreNorm_label: true
+models:
+  Ridge:
+    estimator: ridge
+    alpha: 1.0
+    fit_intercept: false
+    include_valid: false
+  LightGBM:
+    loss: mse
+    learning_rate: 0.05
+    num_leaves: 31
+    max_depth: -1
+    feature_fraction: 0.8
+    bagging_fraction: 0.8
+    bagging_freq: 5
+    lambda_l1: 0.0
+    lambda_l2: 1.0
+    min_data_in_leaf: 100
+    max_bin: 255
+    num_boost_round: 1000
+    early_stopping_rounds: 50
+    seed: 2026
+    num_threads: 1
+  DoubleEnsemble:
+    base_model: gbm
+    loss: mse
+    num_models: 3
+    enable_sr: true
+    enable_fs: true
+    alpha1: 1.0
+    alpha2: 1.0
+    bins_sr: 10
+    bins_fs: 5
+    decay: 0.5
+    sample_ratios:
+    - 0.8
+    - 0.7
+    - 0.6
+    - 0.5
+    - 0.4
+    sub_weights:
+    - 1
+    - 1
+    - 1
+    epochs: 28
+    early_stopping_rounds: null
+    colsample_bytree: 0.8
+    learning_rate: 0.05
+    subsample: 0.8
+    lambda_l1: 0.0
+    lambda_l2: 1.0
+    max_depth: -1
+    num_leaves: 31
+    num_threads: 1
+    verbosity: -1
+    seed: 2026
+segments:
+  train:
+  - '2017-01-01'
+  - '2020-12-31'
+  valid:
+  - '2021-01-01'
+  - '2021-12-31'
+  is_holdout:
+  - '2022-01-01'
+  - '2022-12-31'
+  historical_oos:
+  - '2023-01-01'
+  - '2026-12-04'
+expanding_windows:
+  V2_2023:
+    train:
+    - '2017-01-01'
+    - '2022-12-31'
+    predict:
+    - '2023-01-01'
+    - '2023-12-31'
+  V2_2024:
+    train:
+    - '2017-01-01'
+    - '2023-12-31'
+    predict:
+    - '2024-01-01'
+    - '2024-12-31'
+  V2_2025:
+    train:
+    - '2017-01-01'
+    - '2024-12-31'
+    predict:
+    - '2025-01-01'
+    - '2025-12-31'
+  V2_2026:
+    train:
+    - '2017-01-01'
+    - '2025-12-31'
+    predict:
+    - '2026-01-01'
+    - '2026-12-04'
+  purge: 每窗对 H20 退出日 > 窗内 maturity_cutoff 的信号 purge
+lgb_early_stopping_rounds: 50
+lgb_early_stopping_source: P1 proposal落地=LGBModel 源码默认；以 Manifest 为准
+holdout_parity_proven: true
+expanding_parity_proven: true
+p1b_valid_note: Valid=训练窗最后一年；不含预测年
+final_fit_protocol_closed: true
+final_fit_parity_proven: true
+p1a_final_fit:
+- '2017-01-01'
+- '2021-12-31'
+p1b_final_fit_schedule:
+  V2_2023:
+  - '2017-01-01'
+  - '2022-12-31'
+  V2_2024:
+  - '2017-01-01'
+  - '2023-12-31'
+  V2_2025:
+  - '2017-01-01'
+  - '2024-12-31'
+  V2_2026:
+  - '2017-01-01'
+  - '2025-12-31'
+training_authorization_source: ChatGPT P1 训练正式授权

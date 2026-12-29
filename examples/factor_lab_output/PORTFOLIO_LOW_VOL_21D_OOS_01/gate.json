@@ -1,0 +1,28 @@
+{
+  "gate": "PORTFOLIO_TRADING_OOS",
+  "package": "PORTFOLIO_LOW_VOL_21D_OOS_01",
+  "status": "PASS",
+  "veto_triggered": false,
+  "veto_reasons": [],
+  "checks": {
+    "P1_excess_100k_gt_0": true,
+    "P2_excess_200k_gt_0": true,
+    "P3_sharpe_100k_ge_0.20": true,
+    "P4_sharpe_200k_ge_0.20": true,
+    "P5_rebalance_days_ge_40": true,
+    "T1_tradable_ratio_ge_0.95": true,
+    "T2_lot_violations_eq_0": true,
+    "T3_fee_violations_eq_0": true,
+    "T4_negative_cash_days_eq_0": true,
+    "T5_realloc_eq_0": true,
+    "T6_future_trades_eq_0": true,
+    "T7_benchmark_missing_eq_0": true,
+    "T8_both_reports": true
+  },
+  "checked_at": "2026-12-16T17:28:41",
+  "paper": false,
+  "live": false,
+  "forward_untouched": true,
+  "coverage_used_for_gate": false,
+  "forward_status": "NOT_RUN"
+}

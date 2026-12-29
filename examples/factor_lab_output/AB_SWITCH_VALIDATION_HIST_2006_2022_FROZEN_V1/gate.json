@@ -1,0 +1,181 @@
+{
+  "gate": "AB_SWITCH_VALIDATION_HIST_2006_2022_FROZEN_V1",
+  "status": "PASS",
+  "forward_unchanged": true,
+  "paper": false,
+  "live": false,
+  "packages": {
+    "R": {
+      "S0": {
+        "status": "PASS",
+        "checks": {
+          "G1": true,
+          "G2": true,
+          "G3": true,
+          "G4": true
+        },
+        "late_catch_events": 4,
+        "new_b_events": 24,
+        "late_catch_ratio": 0.16666666666666666,
+        "main_excess_100k": -0.11946265084347674,
+        "main_excess_200k": -0.12341042477524922
+      },
+      "S1": {
+        "status": "PASS",
+        "checks": {
+          "G1": true,
+          "G2": true,
+          "G3": true,
+          "G4": true
+        },
+        "late_catch_events": 0,
+        "new_b_events": 9,
+        "late_catch_ratio": 0.0,
+        "main_excess_100k": -0.08652248619259639,
+        "main_excess_200k": -0.0854039673216429
+      },
+      "S2": {
+        "status": "PASS",
+        "checks": {
+          "G1": true,
+          "G2": true,
+          "G3": true,
+          "G4": true
+        },
+        "late_catch_events": 0,
+        "new_b_events": 9,
+        "late_catch_ratio": 0.0,
+        "main_excess_100k": -0.0872617610897819,
+        "main_excess_200k": -0.08596360220517552
+      },
+      "S3": {
+        "status": "PASS",
+        "checks": {
+          "G1": true,
+          "G2": true,
+          "G3": true,
+          "G4": true
+        },
+        "late_catch_events": 0,
+        "new_b_events": 12,
+        "late_catch_ratio": 0.0,
+        "main_excess_100k": -0.08832519339610445,
+        "main_excess_200k": -0.0881024516381308
+      },
+      "S4": {
+        "status": "PASS",
+        "checks": {
+          "G1": true,
+          "G2": true,
+          "G3": true,
+          "G4": true
+        },
+        "late_catch_events": 1,
+        "new_b_events": 14,
+        "late_catch_ratio": 0.07142857142857142,
+        "main_excess_100k": -0.09415203499195746,
+        "main_excess_200k": -0.09679651811476708
+      },
+      "S5": {
+        "status": "PASS",
+        "checks": {
+          "G1": true,
+          "G2": true,
+          "G3": true,
+          "G4": true
+        },
+        "late_catch_events": 0,
+        "new_b_events": 11,
+        "late_catch_ratio": 0.0,
+        "main_excess_100k": -0.08133067205105449,
+        "main_excess_200k": -0.07959074578611447
+      }
+    },
+    "E": {
+      "S0": {
+        "status": "PASS",
+        "checks": {
+          "G1": true,
+          "G2": true,
+          "G3": true,
+          "G4": true
+        },
+        "late_catch_events": 4,
+        "new_b_events": 24,
+        "late_catch_ratio": 0.16666666666666666,
+        "main_excess_100k": -0.07167850021973665,
+        "main_excess_200k": -0.06942221839330398
+      },
+      "S1": {
+        "status": "PASS",
+        "checks": {
+          "G1": true,
+          "G2": true,
+          "G3": true,
+          "G4": true
+        },
+        "late_catch_events": 0,
+        "new_b_events": 9,
+        "late_catch_ratio": 0.0,
+        "main_excess_100k": -0.0344903464460371,
+        "main_excess_200k": -0.03603554615014759
+      },
+      "S2": {
+        "status": "PASS",
+        "checks": {
+          "G1": true,
+          "G2": true,
+          "G3": true,
+          "G4": true
+        },
+        "late_catch_events": 0,
+        "new_b_events": 9,
+        "late_catch_ratio": 0.0,
+        "main_excess_100k": -0.059753702936165665,
+        "main_excess_200k": -0.06240447533187776
+      },
+      "S3": {
+        "status": "PASS",
+        "checks": {
+          "G1": true,
+          "G2": true,
+          "G3": true,
+          "G4": true
+        },
+        "late_catch_events": 0,
+        "new_b_events": 12,
+        "late_catch_ratio": 0.0,
+        "main_excess_100k": -0.06564799297797252,
+        "main_excess_200k": -0.06980175044030368
+      },
+      "S4": {
+        "status": "PASS",
+        "checks": {
+          "G1": true,
+          "G2": true,
+          "G3": true,
+          "G4": true
+        },
+        "late_catch_events": 1,
+        "new_b_events": 14,
+        "late_catch_ratio": 0.07142857142857142,
+        "main_excess_100k": -0.05397119374465942,
+        "main_excess_200k": -0.053972759965362105
+      },
+      "S5": {
+        "status": "PASS",
+        "checks": {
+          "G1": true,
+          "G2": true,
+          "G3": true,
+          "G4": true
+        },
+        "late_catch_events": 0,
+        "new_b_events": 11,
+        "late_catch_ratio": 0.0,
+        "main_excess_100k": -0.04642321921868309,
+        "main_excess_200k": -0.04829209689013014
+      }
+    }
+  }
+}
