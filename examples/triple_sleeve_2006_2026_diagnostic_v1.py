@@ -811,13 +811,10 @@ def main() -> None:
     qlib_end = str(idx_valid.last_valid_index())
     qlib_start = str(idx_valid.first_valid_index())
 
-    csi_txt_rows = []
-    csi_path = Path("/Users/900game/.qlib/qlib_data/cn_data/instruments/csi300.txt")
-    for line in csi_path.read_text().splitlines():
-        parts = line.strip().split("\t")
-        if len(parts) >= 3:
-            csi_txt_rows.append((parts[0].upper(), parts[1], parts[2]))
-    csi_member_start = min(r[1] for r in csi_txt_rows) if csi_txt_rows else None
+    # 成分起点改读本地快照，不再使用 cn_data 的 csi300.txt
+    from local_index_members import snapshot_bounds
+
+    csi_member_start = snapshot_bounds("000300.SH")[0]
 
     # 实际末日取共同可用日；ETF/快照更晚也不能把 A 股面板缺口填上。
     ends = [d for d in [cal_end, panel_end, factor_end, etf_end, qlib_end] if d]

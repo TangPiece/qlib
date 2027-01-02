@@ -518,3 +518,16 @@ tr.is-favorited td {
 .market-watch-error { color: var(--danger); white-space: normal; }
 .strategy-data-card td .btn { padding: 0.2rem 0.7rem; }
 .strategy-data-card .sd-readonly { color: var(--muted); }
+.strategy-data-card td.sd-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 9.5rem;
+  white-space: nowrap;
+}
+.strategy-data-card td.sd-actions .btn,
+.strategy-data-card td.sd-actions a.detail {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}

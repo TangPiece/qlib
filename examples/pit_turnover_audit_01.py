@@ -194,25 +194,19 @@ def slice_days(days: Sequence[np.datetime64], start: str, end: str) -> List[np.d
 
 
 def parse_csi300(path: Path) -> Tuple[List[Tuple[str, np.datetime64, np.datetime64]], int]:
-    """解析成分文件。返回 (记录, 无法解析行数)。空行不计。"""
-    records: List[Tuple[str, np.datetime64, np.datetime64]] = []
-    bad = 0
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if not line.strip():
-            continue
-        parts = line.split()
-        if len(parts) != 3:
-            bad += 1
-            continue
-        code, start_s, end_s = parts
-        try:
-            start = np.datetime64(start_s, "D")
-            end = np.datetime64(end_s, "D")
-        except Exception:
-            bad += 1
-            continue
-        records.append((code.strip().upper(), start, end))
-    return records, bad
+    """读取 CSI300 成分区间。
+
+    成分以本地快照为准，不再使用 cn_data 的 csi300.txt。
+    path 参数保留，避免改动既有调用方。
+    返回 (记录, 无法解析行数)。
+    """
+    del path
+    examples = str(Path(__file__).resolve().parent)
+    if examples not in sys.path:
+        sys.path.insert(0, examples)
+    from local_index_members import membership_intervals
+
+    return membership_intervals("000300.SH"), 0
 
 
 def build_membership(

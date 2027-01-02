@@ -97,13 +97,19 @@ def code6_from_member(code: str) -> str:
 
 
 def load_monthly_snapshots() -> Tuple[List[str], Dict[str, List[str]]]:
-    """读取 399101 月度成分快照，按 asof 收成深市 Qlib 代码。"""
-    members = pd.read_parquet(MEMBERS_PATH)
-    members = members[members["index_code"].astype(str) == "399101.SZ"].copy()
+    """读取 399101 成分快照，合并购买记录和之后的实际抓取日。
+
+    交易日仍按 asof_date <= 当日取最近一份，不把当日名单回填到中间日期。
+    月度/当日快照不能把 399101 日频 PIT 改成 PASS。
+    """
+    from local_index_members import load_index_snapshots, to_qlib_code
+
+    members = load_index_snapshots("399101.SZ")
     if members.empty:
         raise RuntimeError("index_members 中没有 399101.SZ")
+    members = members.copy()
     members["asof_date"] = pd.to_datetime(members["asof_date"]).dt.strftime("%Y-%m-%d")
-    members["qlib_code"] = "SZ" + members["code"].map(code6_from_member)
+    members["qlib_code"] = members["code"].map(to_qlib_code)
     by_asof: Dict[str, List[str]] = {}
     for asof, group in members.groupby("asof_date", sort=True):
         by_asof[str(asof)] = sorted(set(group["qlib_code"].astype(str)))
@@ -431,6 +437,7 @@ def main() -> None:
 
     uni_meta = {
         "members_path": str(MEMBERS_PATH),
+        "members_increment": "data/increment/normal/index_members_increment.parquet",
         "index_code": "399101.SZ",
         "universe_rule": UNIVERSE_RULE,
         "daily_pit": False,

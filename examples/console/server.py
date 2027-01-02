@@ -1776,6 +1776,36 @@ class ConsoleHandler(SimpleHTTPRequestHandler):
             _json_response(self, 200, strategy_data.coverage_payload())
             return
 
+        # 单个数据集的只读概况
+        if path == "/api/data-detail":
+            qs = parse_qs(parsed.query)
+            dataset = (qs.get("dataset") or [""])[0].strip()
+            try:
+                _json_response(self, 200, strategy_data.detail_payload(dataset))
+            except Exception as exc:  # noqa: BLE001
+                _json_response(self, 400, {"error": str(exc)})
+            return
+
+        # 按日期和代码查询详情行，不写回任何数据文件
+        if path == "/api/data-rows":
+            qs = parse_qs(parsed.query)
+            try:
+                _json_response(
+                    self,
+                    200,
+                    strategy_data.rows_payload(
+                        (qs.get("dataset") or [""])[0].strip(),
+                        day=(qs.get("date") or [""])[0].strip(),
+                        code=(qs.get("code") or [""])[0].strip(),
+                        limit=(qs.get("limit") or ["200"])[0].strip(),
+                        source=(qs.get("source") or ["qfq"])[0].strip(),
+                        index_code=(qs.get("index") or [""])[0].strip(),
+                    ),
+                )
+            except Exception as exc:  # noqa: BLE001
+                _json_response(self, 400, {"error": str(exc)})
+            return
+
         if path == "/api/results":
             _json_response(self, 200, {"results": _list_results()})
             return
@@ -1828,6 +1858,9 @@ class ConsoleHandler(SimpleHTTPRequestHandler):
 
         if path == "/common_holdings.html":
             return self._serve_file(CONSOLE_DIR / "common_holdings.html", "text/html; charset=utf-8")
+
+        if path == "/data_detail.html":
+            return self._serve_file(CONSOLE_DIR / "data_detail.html", "text/html; charset=utf-8")
 
         if path.startswith("/static/"):
             rel = path[len("/static/") :]

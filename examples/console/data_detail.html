@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>策略数据详情</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <style>
+    .detail-controls { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; margin: 0.85rem 0; }
+    .detail-controls .field { min-width: 9rem; }
+    /* .field 的 display:flex 会盖掉 hidden，这里把不适用的查询控件藏起来 */
+    .detail-controls .field[hidden],
+    #btnExpand[hidden] { display: none !important; }
+    .detail-table { margin-top: 0.75rem; }
+    .detail-table td, .detail-table th { white-space: nowrap; }
+    .warn { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div>
+      <h1 id="title">策略数据详情</h1>
+      <p class="sub" id="subtitle">只读查看，Paper=NO，Live=NO</p>
+    </div>
+    <div class="row header-actions">
+      <a class="btn ghost" href="/">返回控制台</a>
+    </div>
+  </header>
+  <main class="layout">
+    <section class="card wide">
+      <div class="status-grid" id="summaryGrid">
+        <div><span class="label">日期范围</span><div id="stRange">—</div></div>
+        <div><span class="label">Qlib 日历末日</span><div id="stQlibEnd">—</div></div>
+        <div><span class="label">文件或标的</span><div id="stCount">—</div></div>
+        <div><span class="label">最近一日行数</span><div id="stLatest">—</div></div>
+        <div><span class="label">Paper / Live</span><div>NO / NO</div></div>
+      </div>
+      <p class="hint" id="note"></p>
+      <p class="hint warn" id="mismatch" hidden></p>
+      <p class="hint" id="hint"></p>
+    </section>
+
+    <section class="card wide">
+      <h2>按日期和代码查询</h2>
+      <div class="detail-controls">
+        <label class="field">
+          <span>日期</span>
+          <input type="date" id="queryDate" />
+        </label>
+        <label class="field" id="indexField" hidden>
+          <span>指数</span>
+          <select id="queryIndex"></select>
+        </label>
+        <label class="field" id="sourceField" hidden>
+          <span>ETF 口径</span>
+          <select id="querySource">
+            <option value="qfq">前复权</option>
+            <option value="raw">未复权</option>
+          </select>
+        </label>
+        <label class="field grow">
+          <span id="codeLabel">代码</span>
+          <input type="text" id="queryCode" placeholder="可空，空则最多显示 200 行" />
+        </label>
+        <button type="button" class="btn primary" id="btnQuery">查询</button>
+        <button type="button" class="btn ghost" id="btnExpand" hidden>展开全部列</button>
+      </div>
+      <p class="hint" id="queryMeta">尚未查询</p>
+      <div class="table-wrap detail-table">
+        <table>
+          <thead id="rowsHead"><tr><th>等待查询</th></tr></thead>
+          <tbody id="rowsBody"><tr><td>打开页面后会按默认日期查询。</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const dataset = (params.get("dataset") || "").trim();
+    const $ = (id) => document.getElementById(id);
+    let detail = null;
+    let lastRows = null;
+    let expandAll = false;
+
+    function escapeHtml(text) {
+      return String(text ?? "").replace(/[&<>"']/g, (ch) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+      }[ch]));
+    }
+
+    async function api(path) {
+      const res = await fetch(path);
+      const data = await res.json();
+      if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    function fillIndexes(indexes, selected) {
+      const sel = $("queryIndex");
+      sel.innerHTML = (indexes || []).map((code) =>
+        `<option value="${escapeHtml(code)}">${escapeHtml(code)}</option>`
+      ).join("");
+      if (selected) sel.value = selected;
+    }
+
+    /** 概况：日期范围、日历对照和查询提示。 */
+    async function loadDetail() {
+      if (!dataset) throw new Error("缺少 dataset 参数");
+      detail = await api(`/api/data-detail?dataset=${encodeURIComponent(dataset)}`);
+      const row = detail.dataset || {};
+      const summary = detail.summary || {};
+      $("title").textContent = row.label || dataset;
+      $("subtitle").textContent = `${row.note || ""} · 只读查看，Paper=NO，Live=NO`;
+      $("stRange").textContent = row.error ? row.error : `${row.start || "—"} ~ ${row.end || "—"}`;
+      $("stQlibEnd").textContent = summary.qlib_calendar_end || "—";
+      const count = summary.n_instruments ?? summary.n_files ?? summary.n_files_qfq ?? (summary.indexes ? summary.indexes.length : null);
+      $("stCount").textContent = count == null ? "—" : String(count);
+      $("stLatest").textContent = summary.latest_rows == null ? "—" : String(summary.latest_rows);
+      $("note").textContent = "";
+      $("mismatch").hidden = !summary.calendar_mismatch;
+      $("mismatch").textContent = summary.calendar_mismatch || "";
+      $("hint").textContent = summary.query_hint || "";
+      if (row.end) $("queryDate").value = row.end;
+      const memberLike = ["members", "csi300", "members_399101", "weights_399101"].includes(dataset);
+      $("indexField").hidden = !memberLike;
+      $("sourceField").hidden = dataset !== "etf";
+      $("btnExpand").hidden = dataset !== "l2";
+      $("codeLabel").textContent = memberLike ? "成分代码" : "代码";
+      if (memberLike) fillIndexes(summary.indexes || [], summary.index_code || "000300.SH");
+      if (dataset === "qlib") $("queryCode").placeholder = "必填，例如 SH600000";
+    }
+
+    function visibleColumns(payload) {
+      const cols = payload.columns || [];
+      if (dataset === "l2" && !expandAll) {
+        const primary = payload.primary_columns || [];
+        return primary.filter((c) => cols.includes(c));
+      }
+      return cols;
+    }
+
+    /** 把查询结果铺成表格，并写明命中总数和实际 asof。 */
+    function renderRows(payload) {
+      lastRows = payload;
+      const cols = visibleColumns(payload);
+      $("rowsHead").innerHTML = `<tr>${cols.map((c) => `<th>${escapeHtml(c)}</th>`).join("")}</tr>`;
+      const rows = payload.rows || [];
+      $("rowsBody").innerHTML = rows.length
+        ? rows.map((row) => `<tr>${cols.map((c) => `<td>${escapeHtml(row[c] ?? "")}</td>`).join("")}</tr>`).join("")
+        : `<tr><td colspan="${Math.max(cols.length, 1)}">没有命中行</td></tr>`;
+      const bits = [
+        `日期 ${payload.date}`,
+        `命中 ${payload.total} 行`,
+        `显示 ${payload.returned} 行`,
+      ];
+      if (payload.index_code) bits.push(`指数 ${payload.index_code}`);
+      if (payload.asof_date) bits.push(`实际 asof ${payload.asof_date}`);
+      if (payload.carried) bits.push("沿用该日及之前最近一份快照");
+      if (payload.note) bits.push(payload.note);
+      if (payload.scaled_note) bits.push(payload.scaled_note);
+      if (payload.source) bits.push(payload.source === "raw" ? "未复权" : "前复权");
+      $("queryMeta").textContent = bits.join(" · ");
+    }
+
+    async function runQuery() {
+      const q = new URLSearchParams({
+        dataset,
+        date: $("queryDate").value,
+        code: $("queryCode").value.trim(),
+        limit: "200",
+      });
+      if (!$("indexField").hidden) q.set("index", $("queryIndex").value);
+      if (!$("sourceField").hidden) q.set("source", $("querySource").value);
+      $("queryMeta").textContent = "查询中…";
+      const payload = await api(`/api/data-rows?${q.toString()}`);
+      renderRows(payload);
+    }
+
+    $("btnQuery").addEventListener("click", () => {
+      runQuery().catch((err) => { $("queryMeta").textContent = err.message; });
+    });
+    $("btnExpand").addEventListener("click", () => {
+      expandAll = !expandAll;
+      $("btnExpand").textContent = expandAll ? "只看关键列" : "展开全部列";
+      if (lastRows) renderRows(lastRows);
+    });
+
+    loadDetail()
+      .then(runQuery)
+      .catch((err) => {
+        $("note").textContent = err.message;
+        $("queryMeta").textContent = err.message;
+      });
+  </script>
+</body>
+</html>

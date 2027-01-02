@@ -227,19 +227,20 @@
           const range = d.error
             ? `<span class="sd-error">${escapeHtml(d.error)}</span>`
             : `${escapeHtml(d.start)} ~ ${escapeHtml(d.end)}`;
-          const action = d.updatable
+          const detail = `<a class="detail" href="/data_detail.html?dataset=${escapeAttr(d.id)}" target="_blank" rel="noopener">查看详情</a>`;
+          const update = d.updatable
             ? `<button type="button" class="btn primary" data-strategy-update data-dataset="${escapeAttr(d.id)}" data-label="${escapeAttr(d.label)}">更新</button>`
-            : '<span class="sd-readonly">只读</span>';
+            : "";
           return `<tr data-dataset-row="${escapeAttr(d.id)}">
             <td>${escapeHtml(d.label)}</td>
             <td class="sd-range">${range}</td>
             <td class="sd-note">${escapeHtml(d.note || "")}</td>
-            <td>${action}</td>
+            <td class="sd-actions">${detail}${update}</td>
           </tr>`;
         })
         .join("");
       $("strategyDataHint").textContent =
-        `一键更新依次执行 Qlib 行情、A 股、ETF、指数和基本面因子。读取于 ${String(data.checked_at || "").replace("T", " ")}`;
+        `一键更新依次执行 Qlib 行情、A 股、ETF、指数日线、指数成分和基本面因子。读取于 ${String(data.checked_at || "").replace("T", " ")}`;
     } catch (e) {
       body.innerHTML = `<tr><td colspan="4" class="sd-error">读取失败：${escapeHtml(e.message || e)}</td></tr>`;
     }

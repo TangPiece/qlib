@@ -138,19 +138,10 @@ def stock_to_cn(code: str) -> str:
 
 
 def load_csi300_mask(dates: Sequence[str]) -> pd.DataFrame:
-    """按 csi300.txt 区间生成 PIT 成分布尔表。"""
-    rows = []
-    for line in (QLIB_ROOT / "instruments" / "csi300.txt").read_text().splitlines():
-        parts = line.strip().split("\t")
-        if len(parts) >= 3:
-            rows.append((parts[0].upper(), parts[1], parts[2]))
-    codes = sorted({r[0] for r in rows})
-    mask = pd.DataFrame(False, index=list(dates), columns=codes)
-    date_index = pd.Index(dates)
-    for code, begin, finish in rows:
-        hit = (date_index >= begin) & (date_index <= finish)
-        mask.loc[hit, code] = True
-    return mask
+    """按本地 CSI300 快照生成成分布尔表，不用 cn_data 的 csi300.txt。"""
+    from local_index_members import membership_mask
+
+    return membership_mask(list(dates), "000300.SH")
 
 
 def load_bin_series(symbol: str, field: str, calendar: Sequence[str]) -> pd.Series:

@@ -3,9 +3,11 @@
 
 可反复运行：每次从各数据集当前末日之后追加，不改写购买历史。
 Paper=NO，Live=NO，不改 EP Forward。
-A 股 / ETF / 指数日线均用新浪日 K（ETF 对账口径等于仓库前复权文件）。
-股本、上市日沿用购买末日值，不当作新的 PIT 事件。
+A 股行情从 cn_data 换算，并纳入新上市和已退市股票。
+ETF / 指数日线仍用新浪日 K（ETF 对账口径等于仓库前复权文件）。
+已有股票的股本、上市日沿用购买末日值；新股这两项留空。
 涨跌停价按板块规则由前收盘价推算，属于派生字段。
+指数成分快照单独追加，不改写 2026-12-11 及以前的购买记录。
 """
 
 from __future__ import annotations
@@ -229,9 +231,10 @@ def to_table(df: pd.DataFrame, schema: pa.Schema) -> pa.Table:
         t = field.type
         if pa.types.is_integer(t):
             num = pd.to_numeric(s, errors="coerce")
-            if num.isna().any():
+            # 新股股本留空；其余整型列仍不允许空值
+            if num.isna().any() and field.name not in {"总股本(股)", "流通股本(股)", "自由流通股本(股)"}:
                 raise RuntimeError(f"整型列 {field.name} 出现空值")
-            cols.append(pa.array(num.round().astype("int64").to_numpy(), type=t))
+            cols.append(pa.array(num.round().astype("Int64").to_numpy(), type=t, from_pandas=True))
         elif pa.types.is_floating(t):
             cols.append(pa.array(pd.to_numeric(s, errors="coerce").to_numpy(dtype="float64"), type=t, from_pandas=True))
         elif pa.types.is_timestamp(t):
@@ -358,12 +361,17 @@ def derive_astock(inc: pd.DataFrame, base: pd.DataFrame, factors: Dict[str, Tupl
     cal_index = {d: i for i, d in enumerate(calendar)}
     inc = inc.sort_values(["qlib_code", "日期"]).reset_index(drop=True)
     codes = inc["qlib_code"]
-    for col in ("code6", "总股本(股)", "流通股本(股)", "自由流通股本(股)", "首发上市日"):
-        inc[col] = codes.map(base[col])
+    inc["code6"] = codes.str[-6:]
+    for col in ("总股本(股)", "流通股本(股)", "自由流通股本(股)", "首发上市日"):
+        # 新股不在购买快照里，股本和上市日保持空
+        inc[col] = codes.map(base[col]) if col in base.columns else np.nan
 
     close = inc["收盘价"].astype(float)
     prev = close.groupby(codes).shift(1)
-    prev = prev.fillna(codes.map(base["收盘价"]).astype(float))
+    known_prev = codes.map(base["收盘价"]) if "收盘价" in base.columns else pd.Series(np.nan, index=inc.index)
+    prev = prev.fillna(known_prev.astype(float))
+    # 新股首日没有前收盘，涨跌停暂按当日收盘推导
+    prev = prev.fillna(close)
     inc["前收盘价"] = prev
 
     vol = inc["成交量(股)"].astype(float)
@@ -389,7 +397,11 @@ def derive_astock(inc: pd.DataFrame, base: pd.DataFrame, factors: Dict[str, Tupl
     dates = inc["日期"].to_numpy()
     for code, idx in inc.groupby("qlib_code", sort=False).indices.items():
         if code not in factors:
-            adj[idx] = float(base.at[code, "复权因子(后)"])
+            # 新股没有购买复权因子，改用 cn_data 的 adjclose / 未复权收盘
+            for i in idx:
+                raw = float(close.iloc[i])
+                adj_close = _qlib_value(code, "adjclose", str(dates[i]), cal_index)
+                adj[i] = (adj_close / raw) if raw and np.isfinite(adj_close) and adj_close > 0 else np.nan
             continue
         base_day, base_f = factors[code]
         got = read_qlib_bin(code, "factor")
@@ -438,74 +450,244 @@ def save_astock_increment(inc: pd.DataFrame, schema: pa.Schema) -> None:
     write_if_changed(to_table(inc, schema), INCREMENT_DIR / "astock_daily_increment.parquet")
 
 
+def _qlib_value(code: str, field: str, day: str, cal_index: Dict[str, int]) -> float:
+    """读取 cn_data 某日字段；没有该日则返回 nan。"""
+    got = read_qlib_bin(code, field)
+    if got is None or day not in cal_index:
+        return float("nan")
+    start, vals = got
+    i = cal_index[day] - start
+    if 0 <= i < len(vals) and np.isfinite(vals[i]):
+        return float(vals[i])
+    return float("nan")
+
+
+def _is_stock_symbol(symbol: str) -> bool:
+    """区分股票和指数。指数代码不进入 A 股面板。"""
+    text = symbol.lower()
+    if len(text) < 8:
+        return False
+    market, num = text[:2], text[2:]
+    if market == "sh":
+        return num.startswith(("60", "68"))
+    if market == "sz":
+        return num.startswith(("00", "30"))
+    if market == "bj":
+        return num.startswith(("4", "8", "92"))
+    return False
+
+
+def _stock_spans() -> Dict[str, List[Tuple[str, str]]]:
+    """cn_data 股票代码及其上市区间。"""
+    path = QLIB_DIR / "instruments" / "all.txt"
+    spans: Dict[str, List[Tuple[str, str]]] = {}
+    for line in path.read_text().splitlines():
+        parts = line.split("\t")
+        if len(parts) < 3 or not _is_stock_symbol(parts[0]):
+            continue
+        code = parts[0][:2].upper() + parts[0][2:]
+        spans.setdefault(code, []).append((parts[1], parts[2]))
+    return spans
+
+
+def _active_on(spans: Sequence[Tuple[str, str]], day: str) -> bool:
+    return any(start <= day <= end for start, end in spans)
+
+
+def _converted_bar(code: str, day: str, cal_index: Dict[str, int]) -> Optional[Dict[str, float]]:
+    """把 cn_data 的缩放价量换算成仓库未复权口径。"""
+    factor = _qlib_value(code, "factor", day, cal_index)
+    close = _qlib_value(code, "close", day, cal_index)
+    if not (np.isfinite(factor) and factor > 0 and np.isfinite(close) and close > 0):
+        return None
+    bar = {
+        "open": _qlib_value(code, "open", day, cal_index) / factor,
+        "high": _qlib_value(code, "high", day, cal_index) / factor,
+        "low": _qlib_value(code, "low", day, cal_index) / factor,
+        "close": close / factor,
+        "volume": _qlib_value(code, "volume", day, cal_index) * factor * 100.0,
+        "amount": _qlib_value(code, "amount", day, cal_index) * 1000.0,
+    }
+    if not all(np.isfinite(bar[k]) for k in ("open", "high", "low", "close", "volume")):
+        return None
+    return bar
+
+
 def update_astock(end_date: str, workers: int) -> Dict[str, Any]:
+    """用 cn_data 重算购买日之后的 A 股增量，并纳入新股和退市股。"""
+    del workers
     base, factors, schema = load_purchased_base()
     inc = load_increment()
     current_end = inc["日期"].max() if not inc.empty else ASTOCK_PURCHASED_END
-    status: Dict[str, Any] = {"dataset": "astock_daily", "previous_end": current_end, "target_end": end_date}
+    calendar = qlib_calendar()
+    cal_index = {d: i for i, d in enumerate(calendar)}
+    cal_end = calendar[-1]
+    target = min(end_date, cal_end)
+    status: Dict[str, Any] = {"dataset": "astock_daily", "previous_end": current_end, "target_end": end_date,
+                              "source": "cn_data", "qlib_calendar_end": cal_end}
 
-    new_rows: List[Dict[str, Any]] = []
-    days: List[str] = []
+    # 对账购买末日，确认换算口径没有漂
+    ref = _converted_bar("SH600000", ASTOCK_PURCHASED_END, cal_index)
+    if ref is None:
+        raise RuntimeError("cn_data 缺少 SH600000 在购买末日的行情，未写入数据")
+    check_overlap("SH600000", {"close": ref["close"], "volume": ref["volume"]},
+                  float(base.at["SH600000", "收盘价"]), float(base.at["SH600000", "成交量(股)"]),
+                  close_tol=1e-3, vol_tol=5.0)
+
+    days = [d for d in calendar if ASTOCK_PURCHASED_END < d <= target]
+    spans = _stock_spans()
+    # 已有股票继续更新；cn_data 中购买日之后才出现的股票作为新股加入
+    codes = sorted(set(base.index) | {c for c, ss in spans.items() if any(start > ASTOCK_PURCHASED_END for start, _ in ss)})
+    names = latest_names(codes)
+    rows: List[Dict[str, Any]] = []
     bad = 0
-    if end_date > current_end:
-        datalen = kline_len(current_end)
-        ref = bars_by_day(fetch_sina_kline("SH600000", "sina_astock", datalen))
-        ref_row = (inc[(inc["qlib_code"] == "SH600000") & (inc["日期"] == current_end)].iloc[0]
-                   if not inc.empty else base.loc["SH600000"])
-        check_overlap("SH600000", ref.get(current_end), float(ref_row["收盘价"]), float(ref_row["成交量(股)"]),
-                      close_tol=1e-6, vol_tol=1e-3)
-        days = new_trading_days(ref, current_end, end_date)
-    if days:
-        codes = sorted(base.index)
-        fetched = fetch_many(codes, "sina_astock", datalen, workers, "A-share")
-        names = latest_names(codes)
-        last_close = base["收盘价"].astype(float).to_dict()
-        if not inc.empty:
-            tail = inc.sort_values("日期").groupby("qlib_code").tail(1)
-            last_close.update(dict(zip(tail["qlib_code"], tail["收盘价"].astype(float))))
-        for code in codes:
-            if code not in fetched:
-                continue  # 下载失败的标的不写成停牌
-            bars = bars_by_day(fetched[code])
-            if not bars or min(bars) > current_end:
-                raise RuntimeError(f"{code} 的 K 线未覆盖当前末日 {current_end}，未写入数据")
-            name = names.get(code) or str(base.at[code, "name_from_file"])
-            prev = last_close[code]
-            for day in days:
-                b = bars.get(day)
-                rec = {"qlib_code": code, "name_from_file": name, "日期": day, "成交额(元)": np.nan}
-                if b is None:
-                    # 当日无成交：记停牌，价格沿用前收盘
-                    rec.update({"开盘价": prev, "最高价": prev, "最低价": prev, "收盘价": prev,
-                                "成交量(股)": 0, "停牌标记": 1})
-                else:
-                    if not ohlc_ok(b):
-                        bad += 1
-                        continue
-                    rec.update({"开盘价": b["open"], "最高价": b["high"], "最低价": b["low"], "收盘价": b["close"],
-                                "成交量(股)": int(round(b["volume"])), "停牌标记": 0})
-                    prev = b["close"]
-                new_rows.append(rec)
+    new_codes = sorted(set(codes) - set(base.index))
+    for code in codes:
+        code_spans = spans.get(code, [])
+        last_close = float(base.at[code, "收盘价"]) if code in base.index else float("nan")
+        name = names.get(code) or (str(base.at[code, "name_from_file"]) if code in base.index else "")
+        for day in days:
+            if code_spans and not _active_on(code_spans, day):
+                continue  # 退市或尚未上市的日期不补行
+            if not code_spans and code not in base.index:
+                continue
+            bar = _converted_bar(code, day, cal_index)
+            rec = {"qlib_code": code, "name_from_file": name, "日期": day}
+            if bar is None or bar["volume"] <= 0:
+                if not np.isfinite(last_close):
+                    continue
+                rec.update({"开盘价": last_close, "最高价": last_close, "最低价": last_close, "收盘价": last_close,
+                            "成交量(股)": 0, "停牌标记": 1, "成交额(元)": 0.0})
+            else:
+                ohlc = {"open": bar["open"], "high": bar["high"], "low": bar["low"], "close": bar["close"], "volume": bar["volume"]}
+                if not ohlc_ok(ohlc):
+                    bad += 1
+                    continue
+                rec.update({"开盘价": bar["open"], "最高价": bar["high"], "最低价": bar["low"], "收盘价": bar["close"],
+                            "成交量(股)": int(round(bar["volume"])), "停牌标记": 0,
+                            "成交额(元)": bar["amount"] if np.isfinite(bar["amount"]) else np.nan})
+                last_close = bar["close"]
+            rows.append(rec)
 
-    if new_rows:
-        add = pd.DataFrame(new_rows)
-        inc = pd.concat([inc, add], ignore_index=True) if not inc.empty else add
-    if not inc.empty:
-        inc = derive_astock(inc.drop_duplicates(["qlib_code", "日期"], keep="first"), base, factors)
-        save_astock_increment(inc, schema)
-
+    rebuilt = pd.DataFrame(rows)
+    if not rebuilt.empty:
+        rebuilt = derive_astock(rebuilt.drop_duplicates(["qlib_code", "日期"], keep="first"), base, factors)
+        # 成交额以 cn_data 换算结果为准，覆盖派生阶段留下的空值
+        amount = pd.DataFrame(rows)[["qlib_code", "日期", "成交额(元)"]]
+        rebuilt = rebuilt.drop(columns=["成交额(元)"]).merge(amount, on=["qlib_code", "日期"], how="left")
+        save_astock_increment(rebuilt, schema)
+    dropped = [] if inc.empty else sorted(set(inc["日期"]) - set(days))
     status.update({
         "new_days": days,
-        "n_new_rows": len(new_rows),
-        "n_suspend_rows": sum(r["停牌标记"] for r in new_rows),
+        "n_new_rows": len(rows),
+        "n_suspend_rows": int(sum(r["停牌标记"] for r in rows)),
         "n_bad_ohlc": bad,
-        "new_end": inc["日期"].max() if not inc.empty else current_end,
-        "factor_qlib_end": qlib_calendar()[-1],
-        "share_capital_policy": "CARRY_FORWARD_LAST_PURCHASED",
-        "adjust_factor_policy": "WAREHOUSE_SCALE_TIMES_QLIB_FACTOR_RATIO_OR_CARRY",
+        "n_codes": len(codes),
+        "n_new_codes": len(new_codes),
+        "new_codes": new_codes[:20],
+        "dropped_days_after_calendar": dropped,
+        "new_end": rebuilt["日期"].max() if not rebuilt.empty else ASTOCK_PURCHASED_END,
+        "factor_qlib_end": cal_end,
+        "share_capital_policy": "CARRY_FORWARD_LAST_PURCHASED_NEW_LISTING_NULL",
+        "adjust_factor_policy": "WAREHOUSE_SCALE_TIMES_QLIB_FACTOR_RATIO_OR_CN_DATA",
         "limit_price_policy": "DERIVED_FROM_BOARD_RULES",
-        "amount_policy": "LEFT_NULL_SINA_KLINE_HAS_NO_AMOUNT",
+        "amount_policy": "FROM_QLIB_AMOUNT_X1000",
     })
+    return status
+
+
+MEMBERS_PURCHASED_END = "2026-12-11"
+MEMBERS_INCREMENT = INCREMENT_DIR / "index_members_increment.parquet"
+
+
+def _member_code(raw: str, exchange: str = "") -> Optional[str]:
+    """把成分代码规范成 000001.SZ。"""
+    text = str(raw).strip().upper()
+    if text.endswith((".SH", ".SZ", ".BJ")):
+        return text
+    digits = "".join(ch for ch in text if ch.isdigit()).zfill(6)
+    if len(digits) != 6:
+        return None
+    if "上海" in exchange or digits.startswith(("5", "6", "9")):
+        return f"{digits}.SH"
+    if "北京" in exchange or digits.startswith(("4", "8", "92")):
+        return f"{digits}.BJ"
+    return f"{digits}.SZ"
+
+
+def fetch_index_members(index_code: str) -> Tuple[List[str], str]:
+    """抓取指数当前成分。只代表抓取当日，不能回填历史。"""
+    import akshare as ak
+
+    symbol = index_code.split(".")[0]
+    errors = []
+    try:
+        df = ak.index_stock_cons_csindex(symbol=symbol)
+        codes = [_member_code(c, str(e)) for c, e in zip(df["成分券代码"], df["交易所"])]
+        got = sorted({c for c in codes if c})
+        if got:
+            return got, "csindex"
+    except Exception as exc:  # noqa: BLE001
+        errors.append(f"csindex:{type(exc).__name__}")
+    try:
+        df = ak.index_stock_cons(symbol=symbol)
+        codes = [_member_code(c) for c in df["品种代码"]]
+        got = sorted({c for c in codes if c})
+        if got:
+            return got, "sina_cons"
+    except Exception as exc:  # noqa: BLE001
+        errors.append(f"cons:{type(exc).__name__}")
+    raise RuntimeError("; ".join(errors) or "empty constituents")
+
+
+def update_members(end_date: str, workers: int) -> Dict[str, Any]:
+    """为本地已有指数追加当日成分快照。取不到的指数保留上一份并记入报告。"""
+    del workers, end_date
+    purchased = pd.read_parquet(DATA / "instruments" / "index_members" / "index_members.parquet",
+                                columns=["index_code", "asof_date", "code"])
+    indexes = sorted(purchased["index_code"].astype(str).unique())
+    asof = datetime.now(CN_TZ).date().isoformat()
+    if MEMBERS_INCREMENT.exists():
+        old = pd.read_parquet(MEMBERS_INCREMENT)
+    else:
+        old = pd.DataFrame(columns=["index_code", "asof_date", "code"])
+    rows = []
+    failed = {}
+    sources = {}
+    log(f"members fetch {len(indexes)} indexes, asof={asof}")
+    for i, index_code in enumerate(indexes, 1):
+        try:
+            codes, source = fetch_index_members(index_code)
+            sources[source] = sources.get(source, 0) + 1
+            rows.extend({"index_code": index_code, "asof_date": asof, "code": code} for code in codes)
+        except Exception as exc:  # noqa: BLE001
+            failed[index_code] = str(exc)[:180]
+        if i % 50 == 0 or i == len(indexes):
+            log(f"  members {i}/{len(indexes)} failed={len(failed)}")
+    add = pd.DataFrame(rows)
+    if not old.empty:
+        old = old[old["asof_date"].astype(str) != asof]
+    merged = pd.concat([old, add], ignore_index=True) if not add.empty else old
+    if not merged.empty:
+        INCREMENT_DIR.mkdir(parents=True, exist_ok=True)
+        merged.to_parquet(MEMBERS_INCREMENT, index=False)
+    csi = add[add["index_code"] == "000300.SH"] if not add.empty else add
+    status = {
+        "dataset": "index_members",
+        "previous_end": MEMBERS_PURCHASED_END,
+        "new_end": asof if not add.empty else MEMBERS_PURCHASED_END,
+        "n_new_rows": int(len(add)),
+        "n_indexes": len(indexes),
+        "n_failed": len(failed),
+        "failed_indexes": dict(list(failed.items())[:30]),
+        "sources": sources,
+        "csi300_n": int(csi["code"].nunique()) if not csi.empty else 0,
+        "weight_policy": "UNCHANGED_NO_SOURCE",
+        "pit_399101": "FAIL",
+        "backfill": False,
+    }
+    if csi.empty:
+        raise RuntimeError("CSI300 当日成分未取到，未把其他指数快照当作成功")
     return status
 
 
@@ -677,7 +859,7 @@ def update_index(end_date: str, workers: int) -> Dict[str, Any]:
     return status
 
 
-UPDATERS = {"astock": update_astock, "etf": update_etf, "index": update_index}
+UPDATERS = {"astock": update_astock, "etf": update_etf, "index": update_index, "members": update_members}
 
 
 def main() -> None:
@@ -685,7 +867,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="增量追加策略所需的 A 股 / ETF / 指数日线")
     parser.add_argument("--end-date", default="")
     parser.add_argument("--workers", type=int, default=8)
-    parser.add_argument("--datasets", default="astock,etf,index", help="逗号分隔：astock,etf,index")
+    parser.add_argument("--datasets", default="astock,etf,index", help="逗号分隔：astock,etf,index,members")
     args = parser.parse_args()
     datasets = [d.strip() for d in args.datasets.split(",") if d.strip()]
     unknown = [d for d in datasets if d not in UPDATERS]
